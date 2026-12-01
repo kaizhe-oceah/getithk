@@ -739,7 +739,7 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // with /app/settings' app_setting on, the first one does nothing
+  // on staging (the build under review), the first one does nothing
   bool _pageBannerTappable(int index) => !(index == 0 && ApiService.isTrial);
 
   /// invite_point: 邀請好友; accumulate_box: 充值獎勵; the others aren't

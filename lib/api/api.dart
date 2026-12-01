@@ -83,7 +83,7 @@ class Api {
     );
   }
 
-  // live or staging: data.app_setting true means the staging API
+  // data.app_version: the app version under store review (on staging)
   Future<void> getAppSettings({
     required Function(ApiResponseModel) onSuccess,
     Function(String)? onError,

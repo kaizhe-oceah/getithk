@@ -312,29 +312,29 @@ class _LoginPageState extends State<LoginPage> {
     // Facebook and Apple hidden for now, on staging and live
     final List<SocialProvider> providers = [
       // SocialProvider.facebook,
-      SocialProvider.google,
+      // SocialProvider.google,
       // SocialProvider.apple,
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        24.heightSpace,
-        Row(
-          children: [
-            Expanded(child: Divider(color: AppColors.loginDividerColor)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12).r,
-              child: AppText(
-                context.tr(AppStrings.orContinueWith),
-                fontSize: kFont12,
-                color: AppColors.loginHintColor,
-              ),
-            ),
-            Expanded(child: Divider(color: AppColors.loginDividerColor)),
-          ],
-        ),
-        16.heightSpace,
+        // 24.heightSpace,
+        // Row(
+        //   children: [
+        //     Expanded(child: Divider(color: AppColors.loginDividerColor)),
+        //     Padding(
+        //       padding: const EdgeInsets.symmetric(horizontal: 12).r,
+        //       child: AppText(
+        //         context.tr(AppStrings.orContinueWith),
+        //         fontSize: kFont12,
+        //         color: AppColors.loginHintColor,
+        //       ),
+        //     ),
+        //     // Expanded(child: Divider(color: AppColors.loginDividerColor)),
+        //   ],
+        // ),
+        // 16.heightSpace,
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

@@ -92,7 +92,7 @@ class _ActivityPageState extends State<ActivityPage>
           controller,
           banners[index],
           isLoading: placeholder,
-          // with /app/settings' app_setting on, the first one does nothing
+          // on staging (the build under review), the first one does nothing
           tappable: !(index == 0 && ApiService.isTrial),
         ),
       ),

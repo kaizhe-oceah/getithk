@@ -177,6 +177,27 @@ Future<String> getAppVersionAndBuild() async {
   return "$version ($buildNumber)";
 }
 
+/// Negative if version [a] is older than [b], 0 if the same, positive if
+/// newer, part by part: "1.0.10" is newer than "1.0.9". A "+6" build number
+/// is ignored.
+int compareVersions(String a, String b) {
+  List<int> parts(String v) => v
+      .split("+")
+      .first
+      .split(".")
+      .map((p) => int.tryParse(p.trim()) ?? 0)
+      .toList();
+
+  final List<int> x = parts(a);
+  final List<int> y = parts(b);
+  final int length = x.length > y.length ? x.length : y.length;
+  for (int i = 0; i < length; i++) {
+    final int diff = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (diff != 0) return diff;
+  }
+  return 0;
+}
+
 void unfocusKeyboard() {
   if (FocusManager.instance.primaryFocus != null) {
     FocusManager.instance.primaryFocus?.unfocus();

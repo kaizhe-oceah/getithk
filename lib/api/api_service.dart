@@ -14,8 +14,9 @@ class ApiService {
   static Api get api => _api;
   static const _flutterSecureStorage = FlutterSecureStorage();
 
-  // true: the trial API (api_trial_base_url), false: live (api_base_url);
-  // set by [loadApiMode]
+  static const String prodConfig = "assets/cfg/config_prod.json";
+  static const String stagingConfig = "assets/cfg/config_staging.json";
+
   static bool isTrial = false;
 
   static const Duration _settingsTimeout = Duration(seconds: 5);
@@ -35,29 +36,28 @@ class ApiService {
     String? username,
     bool isDemoMode = false,
   }) {
-    final String baseUrl = isTrial
-        ? GlobalConfigs().get("api_trial_base_url")
-        : GlobalConfigs().get("api_base_url");
-
-    final String apiUrl = baseUrl;
+    final String apiUrl = GlobalConfigs().get("api_url");
 
     printLog("API URL : $apiUrl");
 
     _api = Api(apiUrl: apiUrl);
   }
 
-  /// Asks the live API's /app/settings which API to use: staging (the trial
-  /// one) when data.app_setting is true, else live; live too if it can't be
-  /// reached in time. Silent: no loader, toast or dialog.
+  /// Asks the live API for app_version: this build, if it's that version
+  /// or newer, is the one under store review and switches to
+  /// [stagingConfig]; older builds, a missing app_version or no answer in
+  /// time stay live.
   static Future<void> loadApiMode() async {
-    bool trial = false;
+    String reviewVersion = "";
 
     try {
-      await Api(apiUrl: GlobalConfigs().get("api_base_url"))
+      await Api(apiUrl: GlobalConfigs().get("api_url"))
           .getAppSettings(
             onSuccess: (response) {
               final dynamic data = response.data;
-              trial = data is Map && parseBool(data["app_setting"]);
+              if (data is Map) {
+                reviewVersion = "${data["app_version"] ?? ""}".trim();
+              }
             },
             onError: (_) {},
           )
@@ -66,7 +66,13 @@ class ApiService {
       printLog("--- loadApiMode error: $e");
     }
 
-    isTrial = trial;
+    final String appVersion = (await PackageInfo.fromPlatform()).version;
+    isTrial =
+        reviewVersion.isNotEmpty &&
+        compareVersions(appVersion, reviewVersion) >= 0;
+    printLog("App $appVersion, review $reviewVersion, staging: $isTrial");
+
+    if (isTrial) await GlobalConfigs().loadJsonFromdir(stagingConfig);
     updateApiBaseUrl();
   }
 

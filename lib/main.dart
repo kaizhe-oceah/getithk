@@ -32,7 +32,8 @@ Future<void> main() async {
   setPathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
 
-  await GlobalConfigs().loadJsonFromdir("assets/cfg/config.json");
+  // live by default; ApiService.loadApiMode swaps in staging for a review build
+  await GlobalConfigs().loadJsonFromdir(ApiService.prodConfig);
   await EasyLocalization.ensureInitialized();
   await AppPreferences.init();
   ThemeController.loadDarkMode();

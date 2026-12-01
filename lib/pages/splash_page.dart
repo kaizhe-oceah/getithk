@@ -44,7 +44,7 @@ class _SplashPageState extends State<SplashPage>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final Future<void> precache = SplashView.precache(context);
 
-      // live or trial API first, so nothing loads from the wrong one
+      // live or staging API first, so nothing loads from the wrong one
       await ApiService.loadApiMode();
       HomeController.preload().ignore();
 
