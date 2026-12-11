@@ -66,6 +66,9 @@ class HomeController extends ChangeNotifier {
   /// The products being fetched again, back in stock.
   final Set<int> _refetching = {};
 
+  /// Till the next product on show or cached ends.
+  Timer? _endTimer;
+
   HomeController() {
     sort.addListener(onSortChanged);
     _liveUpdates = SocketService.mainProductUpdates.listen(_onLiveUpdate);
@@ -76,23 +79,58 @@ class HomeController extends ChangeNotifier {
   /// cards, on show or cached for a swipe, catch up.
   void _onLiveUpdate(Map<String, dynamic> data) {
     final dynamic list = data['products'];
-    if (list is! List) return;
-
     final Map<int, Map<String, dynamic>> updates = {
-      for (final dynamic item in list)
-        if (item is Map && int.tryParse('${item['id']}') != null)
-          int.parse('${item['id']}'): Map<String, dynamic>.from(item),
+      if (list is List)
+        for (final dynamic item in list)
+          if (item is Map && int.tryParse('${item['id']}') != null)
+            int.parse('${item['id']}'): Map<String, dynamic>.from(item),
     };
-    if (updates.isEmpty) return;
 
-    bool changed = false;
+    // a product not on show (ended, or never fetched) may be back, and the
+    // update needn't say all that brings it back: its category is fetched
+    // again, and the API says
+    final Set<int?> refetch = {if (updates.isEmpty) null};
+    final Set<int?> listed = {};
     for (final MainProductModel product in _allProducts) {
       final Map<String, dynamic>? live = updates[product.id];
       if (live == null) continue;
       product.applyLiveUpdate(live);
-      changed = true;
+      listed.add(product.id);
+      if (product.hasEnded) refetch.add(product.categoryId);
     }
-    if (changed) update();
+    if (listed.isNotEmpty) update();
+
+    for (final MapEntry<int, Map<String, dynamic>> entry in updates.entries) {
+      if (listed.contains(entry.key)) continue;
+      refetch.add(int.tryParse('${entry.value['category_id']}'));
+    }
+    for (final int? categoryId in refetch) {
+      _refetchCategory(categoryId);
+    }
+  }
+
+  /// [categoryId]'s products fetched again: the one on show (or, unknown,
+  /// whichever is) in place; one cached for a swipe, in the background.
+  void _refetchCategory(int? categoryId) {
+    if (categoryId == null || categoryId == selectedCategoryId) {
+      _reloadProducts();
+    } else if (_cachedProducts.containsKey(categoryId)) {
+      prefetchCategory(
+        categories.indexWhere((category) => category.id == categoryId),
+        again: true,
+      );
+    }
+  }
+
+  /// The category on show from its first page again, its cards staying till
+  /// the new ones are in; left to a load already under way.
+  Future<void> _reloadProducts() async {
+    if (isLoading || isLoadingProducts) return;
+
+    final int load = ++_productsLoad;
+    page = 1;
+    await getProductListing();
+    if (load == _productsLoad) update();
   }
 
   /// product-remaining.update for [id]'s channel; many channels share the
@@ -134,6 +172,24 @@ class HomeController extends ChangeNotifier {
     update();
   }
 
+  /// [product]'s draws just opened: fetched again, for whether this
+  /// player can draw it now.
+  void onProductStarted(MainProductModel product) {
+    final int? id = product.id;
+    if (id != null) _refetchProduct(id);
+  }
+
+  /// Wakes up when the next product ends, to hide it.
+  void _scheduleEnd() {
+    Duration? next;
+    for (final MainProductModel product in _allProducts) {
+      final Duration? left = product.timeToEnd;
+      if (left != null && (next == null || left < next)) next = left;
+    }
+    _endTimer?.cancel();
+    _endTimer = next == null ? null : Timer(next, update);
+  }
+
   /// On the channels of the products on show, and off the rest.
   void _syncRemainingUpdates() {
     final Set<int> ids = {
@@ -173,8 +229,25 @@ class HomeController extends ChangeNotifier {
   int? _categoryIdAt(int index) =>
       index >= 0 && index < categories.length ? categories[index].id : null;
 
-  List<MainProductModel>? cachedProducts(int index) =>
-      _cachedProducts[_categoryIdAt(index)];
+  /// The products to show: ended ones stay in [products], hidden, still on
+  /// their channels, so an update that sets them going again brings them
+  /// back.
+  List<MainProductModel> get shownProducts => _shown(products);
+
+  List<MainProductModel>? cachedProducts(int index) {
+    final List<MainProductModel>? cached =
+        _cachedProducts[_categoryIdAt(index)];
+    return cached == null ? null : _shown(cached);
+  }
+
+  static List<MainProductModel> _shown(List<MainProductModel> products) => [
+    for (final MainProductModel product in products)
+      if (!product.hasEnded) product,
+  ];
+
+  /// Whether the category on show was fetched before: while it's fetched
+  /// again, what it had (cards, or none) shows, not the skeleton.
+  bool get hasCachedProducts => _cachedProducts.containsKey(selectedCategoryId);
 
   Future<void> setInit() async {
     await onRefresh();
@@ -301,9 +374,10 @@ class HomeController extends ChangeNotifier {
     update();
   }
 
-  Future<void> prefetchCategory(int index) async {
+  Future<void> prefetchCategory(int index, {bool again = false}) async {
     final int? categoryId = _categoryIdAt(index);
-    if (categoryId == null || _cachedProducts.containsKey(categoryId)) return;
+    if (categoryId == null) return;
+    if (!again && _cachedProducts.containsKey(categoryId)) return;
 
     await ApiService.api.getProductMainProductListing(
       page: 1,
@@ -354,6 +428,7 @@ class HomeController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _endTimer?.cancel();
     _liveUpdates.cancel();
     for (final subscription in _remainingUpdates.values) {
       subscription.cancel();
@@ -370,6 +445,7 @@ class HomeController extends ChangeNotifier {
   void update() {
     if (_isDisposed) return;
 
+    _scheduleEnd();
     _syncRemainingUpdates();
     notifyListeners();
   }

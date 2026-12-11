@@ -203,10 +203,14 @@ class SubProductPage extends StatelessWidget {
         children: [
           MainProductPriceAndStock(product: product),
           10.heightSpace,
-          MainProductDrawButtons(
+          MainProductCountdown(
             product: product,
-            onDraw: controller.onDraw,
-            onTopUp: controller.onRefresh,
+            onStarted: controller.onRefresh,
+            builder: (context) => MainProductDrawButtons(
+              product: product,
+              onDraw: controller.onDraw,
+              onTopUp: controller.onRefresh,
+            ),
           ),
         ],
       ),

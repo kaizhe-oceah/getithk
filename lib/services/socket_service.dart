@@ -116,6 +116,7 @@ class SocketService {
       }
     });
     socket.on(_mainProductEvent, (data) {
+      printLog("Socket $_mainProductEvent: $data");
       if (data is Map) _mainProductUpdates.add(Map.from(data));
     });
     socket.on(_drawVideosEvent, (data) {

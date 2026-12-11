@@ -14,12 +14,14 @@ class MainProductGridCard extends StatelessWidget {
   final ValueChanged<int>? onDraw;
   final VoidCallback? onTopUp;
   final VoidCallback? onTap;
+  final VoidCallback? onStarted;
 
   const MainProductGridCard({
     required this.product,
     this.onDraw,
     this.onTopUp,
     this.onTap,
+    this.onStarted,
     super.key,
   });
 
@@ -52,35 +54,66 @@ class MainProductGridCard extends StatelessWidget {
               child: MainProductImage(image: product.image),
             ),
             Expanded(
-              child: Padding(
-                padding: padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (product.tags.isNotEmpty) ...[
-                      MainProductTags(tags: product.tags, dense: true),
-                      8.heightSpace,
+              child: MainProductCountdown(
+                product: product,
+                onStarted: onStarted,
+                builder: (context) {
+                  final Duration? toStart = product.timeToStart;
+                  // the start's countdown first; the end's once it has started
+                  final Duration? toEnd = toStart == null
+                      ? product.timeToEnd
+                      : null;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: padding,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (product.tags.isNotEmpty) ...[
+                                MainProductTags(
+                                  tags: product.tags,
+                                  dense: true,
+                                ),
+                                8.heightSpace,
+                              ],
+                              MainProductPrice(product: product),
+                              6.heightSpace,
+                              MainProductStock(
+                                product: product,
+                                alignment: CrossAxisAlignment.start,
+                              ),
+                              if (product.hasTopupUnlock) ...[
+                                10.heightSpace,
+                                MainProductTopupUnlock(
+                                  product: product,
+                                  dense: true,
+                                ),
+                              ],
+                              10.heightSpace,
+                              const Spacer(),
+                              if (toEnd != null) ...[
+                                MainProductEndsIn(left: toEnd, dense: true),
+                                6.heightSpace,
+                              ],
+                              MainProductDrawButtons(
+                                product: product,
+                                onDraw: onDraw,
+                                onTopUp: onTopUp,
+                                dense: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (toStart != null)
+                        MainProductStartsIn(left: toStart, dense: true),
                     ],
-                    MainProductPrice(product: product),
-                    6.heightSpace,
-                    MainProductStock(
-                      product: product,
-                      alignment: CrossAxisAlignment.start,
-                    ),
-                    if (product.hasTopupUnlock) ...[
-                      10.heightSpace,
-                      MainProductTopupUnlock(product: product, dense: true),
-                    ],
-                    10.heightSpace,
-                    const Spacer(),
-                    MainProductDrawButtons(
-                      product: product,
-                      onDraw: onDraw,
-                      onTopUp: onTopUp,
-                      dense: true,
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ],

@@ -239,8 +239,12 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _productList(BuildContext context, HomeController controller) {
+    final List<MainProductModel> products = controller.shownProducts;
+
     if (controller.isLoading ||
-        (controller.isLoadingProducts && controller.products.isEmpty)) {
+        (controller.isLoadingProducts &&
+            products.isEmpty &&
+            !controller.hasCachedProducts)) {
       return SliverList.list(
         children: [
           for (final Widget child in _productsSkeleton())
@@ -249,15 +253,11 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    if (controller.products.isEmpty) {
+    if (products.isEmpty) {
       return SliverToBoxAdapter(
         child: _movesWithSwipe(_productsEmpty(controller)),
       );
     }
-
-    // onRefresh swaps controller.products before the next build, while this
-    // list still builds items lazily against the old itemCount
-    final List<MainProductModel> products = controller.products;
 
     return SliverList.builder(
       itemCount: products.length,
@@ -274,6 +274,8 @@ class _HomePageState extends State<HomePage>
         onDraw: (count) =>
             context.read<HomeController>().onDraw(product, count),
         onTopUp: context.read<HomeController>().onRefreshProducts,
+        onStarted: () =>
+            context.read<HomeController>().onProductStarted(product),
         onTap: () => AppNavigator.pushNamed(
           context,
           RouteName.subProductPage,

@@ -23,6 +23,8 @@ class MainProductModel {
   bool isNewUsersOnly = false;
   bool isAvailable = false;
   bool isSoldOut = false;
+  DateTime? startsAt;
+  DateTime? endsAt;
 
   // quantity_display: 1 shown, 2 hidden, 3 unknown (不詳)
   int quantityDisplay = 1;
@@ -58,6 +60,8 @@ class MainProductModel {
     isNewUsersOnly = json['is_new_users_only'] ?? false;
     isAvailable = json['is_available'] ?? false;
     isSoldOut = json['is_sold_out'] ?? false;
+    startsAt = parseApiTime(json['starts_at']);
+    endsAt = parseApiTime(json['ends_at']);
     quantityDisplay = parseInt(json['quantity_display'], 1);
     topupPerDraw = json['topup_per_draw'] != null
         ? double.tryParse(json['topup_per_draw'].toString())
@@ -109,6 +113,8 @@ class MainProductModel {
     if (has('is_trial_draw')) isTrialDraw = live.isTrialDraw;
     if (has('is_new_users_only')) isNewUsersOnly = live.isNewUsersOnly;
     if (has('is_sold_out')) isSoldOut = live.isSoldOut;
+    if (has('starts_at')) startsAt = live.startsAt;
+    if (has('ends_at')) endsAt = live.endsAt;
     if (has('quantity_display')) quantityDisplay = live.quantityDisplay;
     if (has('topup_per_draw')) topupPerDraw = live.topupPerDraw;
     if (has('max_unlock_times')) maxUnlockTimes = live.maxUnlockTimes;
@@ -166,7 +172,21 @@ class MainProductModel {
   bool get isQuantityHidden => quantityDisplay == 2;
   bool get isQuantityUnknown => quantityDisplay == 3;
   bool get hasTopupUnlock => topupPerDraw != null;
-  bool get canDraw => isAvailable && !isSoldOut;
+
+  /// Till draws open; null once they have.
+  Duration? get timeToStart => _until(startsAt);
+
+  /// Till draws close; null if they don't, or have.
+  Duration? get timeToEnd => _until(endsAt);
+
+  bool get isUpcoming => timeToStart != null;
+  bool get hasEnded => endsAt != null && timeToEnd == null;
+  bool get canDraw => isAvailable && !isSoldOut && !isUpcoming;
+
+  static Duration? _until(DateTime? time) {
+    final Duration? left = time?.difference(DateTime.now());
+    return left != null && left > Duration.zero ? left : null;
+  }
 }
 
 class MainProductTagModel {

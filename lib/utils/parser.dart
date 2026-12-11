@@ -65,6 +65,15 @@ DateTime? timeFromJson(dynamic ts) {
   }
 }
 
+/// A time from the API, written in [kApiTimezone] (UTC+8) without an
+/// offset, as local time; null if there's none.
+DateTime? parseApiTime(dynamic v) {
+  final String text = '${v ?? ''}'.trim();
+  if (text.isEmpty) return null;
+  final bool hasOffset = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(text);
+  return DateTime.tryParse(hasOffset ? text : '$text+08:00')?.toLocal();
+}
+
 bool parseBool(dynamic v, [bool d = false]) => v is bool ? v : d;
 
 DateTime parseDate(dynamic ts, [DateTime? d]) {

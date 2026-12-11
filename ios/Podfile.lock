@@ -468,7 +468,7 @@ SPEC CHECKSUMS:
   Ably: 1756d6590a572809c10fc4bcc32e05fe9e7867d7
   ably_flutter: 95785161fc2858c7be524af4334925d30682b3b0
   AblyDeltaCodec: add5d06a756b3581b12aab5b5500a320b8c55bea
-  AppAuth: ef4da5a3fc2e10b90c09a0a94a9baeaedc0341d5
+  AppAuth: 3a08d0739dfbebc98104f5baa69d23201122bfd9
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
   audio_session: 9bb7f6c970f21241b19f5a3658097ae459681ba0
   device_info_plus: 21fcca2080fbcd348be798aa36c3e5ed849eefbe
@@ -508,7 +508,7 @@ SPEC CHECKSUMS:
   GoogleMaps: 0608099d4870cac8754bdba9b6953db543432438
   GoogleSignIn: 476a90b19668644a619caf79bd373f9f75a783ac
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
-  GTMAppAuth: 217a876b249c3c585a54fd6f73e6b58c4f5c4238
+  GTMAppAuth: 9566e1a3451fd6967b58188fa15286fb6ae7914f
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   haptic_feedback: 1f22d7ad3abb43bb814aa42fdf548dc6d9e8245a
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326

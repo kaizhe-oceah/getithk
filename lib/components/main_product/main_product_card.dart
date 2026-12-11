@@ -12,12 +12,14 @@ class MainProductCard extends StatelessWidget {
   final ValueChanged<int>? onDraw;
   final VoidCallback? onTopUp;
   final VoidCallback? onTap;
+  final VoidCallback? onStarted;
 
   const MainProductCard({
     required this.product,
     this.onDraw,
     this.onTopUp,
     this.onTap,
+    this.onStarted,
     super.key,
   });
 
@@ -40,6 +42,7 @@ class MainProductCard extends StatelessWidget {
         onDraw: onDraw,
         onTopUp: onTopUp,
         onTap: onTapWithHaptic,
+        onStarted: onStarted,
       ),
 
       _ => MainProductGetItCard(
@@ -47,6 +50,7 @@ class MainProductCard extends StatelessWidget {
         onDraw: onDraw,
         onTopUp: onTopUp,
         onTap: onTapWithHaptic,
+        onStarted: onStarted,
       ),
     };
   }

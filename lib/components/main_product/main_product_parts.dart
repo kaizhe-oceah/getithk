@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 // Project imports:
+import '../../extensions/duration_extensions.dart';
 import '../../imports.dart';
 import '../../models/main_product_model.dart';
 import 'main_product_trial_dialog.dart';
@@ -681,6 +682,212 @@ class _SlideGradient extends GradientTransform {
       Matrix4.translationValues(-bounds.width * 2 * progress, 0, 0);
 }
 
+/// [builder] again each second while [product] counts down to its start or
+/// its end, and [onStarted] the moment it starts.
+class MainProductCountdown extends StatefulWidget {
+  final MainProductModel product;
+  final VoidCallback? onStarted;
+  final WidgetBuilder builder;
+
+  const MainProductCountdown({
+    required this.product,
+    required this.builder,
+    this.onStarted,
+    super.key,
+  });
+
+  @override
+  State<MainProductCountdown> createState() => _MainProductCountdownState();
+}
+
+class _MainProductCountdownState extends State<MainProductCountdown> {
+  Timer? _timer;
+  late bool _upcoming = widget.product.isUpcoming;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(covariant MainProductCountdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.product.isUpcoming) _upcoming = true;
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  // on the moment the shown second changes, not a second from now
+  void _schedule() {
+    _timer?.cancel();
+    final MainProductModel product = widget.product;
+    final Duration? left = product.timeToStart ?? product.timeToEnd;
+    if (left == null) return;
+
+    final int micros = left.inMicroseconds % Duration.microsecondsPerSecond;
+    _timer = Timer(
+      Duration(
+        microseconds: micros == 0 ? Duration.microsecondsPerSecond : micros,
+      ),
+      _tick,
+    );
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    setState(_schedule);
+    if (_upcoming && !widget.product.isUpcoming) {
+      _upcoming = false;
+      widget.onStarted?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+// rounded up, so 00:00:01 shows till the very end
+Duration _wholeSeconds(Duration left) =>
+    Duration(seconds: (left.inMilliseconds / 1000).ceil());
+
+// the brand red reads dim on charcoal, so dark mode lifts it
+Color _brandRed(BuildContext context) => context.isDark
+    ? Color.lerp(context.color.primary, AppColors.whiteColor, 0.3)!
+    : context.color.primary;
+
+/// 倒數計時 HH:MM:SS, till draws close.
+class MainProductEndsIn extends StatelessWidget {
+  final Duration left;
+  final bool dense;
+
+  const MainProductEndsIn({required this.left, this.dense = false, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = context.isDark;
+    final Color red = _brandRed(context);
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: dense ? 6 : 8).r,
+      decoration: BoxDecoration(
+        color: context.color.primary.wOpacity(dark ? 0.16 : 0.06),
+        border: Border.all(color: red.wOpacity(dark ? 0.45 : 0.3)),
+        borderRadius: BorderRadius.circular(dense ? 8 : 10).r,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Iconsax.clock, size: (dense ? 13 : 16).r, color: red),
+            6.widthSpace,
+            AppText(
+              '${context.tr(AppStrings.endsIn)} '
+              '${_wholeSeconds(left).toHoursMinutesSeconds()}',
+              fontSize: dense ? kFont12 : kFont13,
+              fontWeight: FontWeight.w700,
+              color: red,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 距離開始 HH : MM : SS, along a card's bottom edge till draws open.
+class MainProductStartsIn extends StatelessWidget {
+  final Duration left;
+  final bool dense;
+
+  const MainProductStartsIn({
+    required this.left,
+    this.dense = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color primary = context.color.primary;
+    final Duration time = _wholeSeconds(left);
+    final List<int> parts = [
+      time.inHours,
+      time.inMinutes % 60,
+      time.inSeconds % 60,
+    ];
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 6 : 9).r,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [primary, Color.lerp(primary, AppColors.blackColor, 0.12)!],
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Iconsax.clock,
+              size: (dense ? 14 : 18).r,
+              color: AppColors.whiteColor,
+            ),
+            6.widthSpace,
+            AppText(
+              context.tr(AppStrings.startsIn),
+              fontSize: dense ? kFont11 : kFont13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.whiteColor,
+            ),
+            (dense ? 8 : 14).widthSpace,
+            for (int i = 0; i < parts.length; i++) ...[
+              if (i > 0) _colon(),
+              _digits(parts[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _digits(int value) {
+    return Container(
+      constraints: BoxConstraints(minWidth: (dense ? 24 : 36).r),
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: dense ? 2 : 4).r,
+      decoration: BoxDecoration(
+        color: AppColors.whiteColor.wOpacity(0.18),
+        borderRadius: BorderRadius.circular(dense ? 5 : 7).r,
+      ),
+      child: AppText(
+        '$value'.padLeft(2, '0'),
+        fontSize: dense ? kFont13 : kFont18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.whiteColor,
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  Widget _colon() {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: dense ? 3 : 6).r,
+      child: AppText(
+        ':',
+        fontSize: dense ? kFont13 : kFont16,
+        fontWeight: FontWeight.w700,
+        color: AppColors.whiteColor,
+      ),
+    );
+  }
+}
+
 class MainProductDrawButtons extends StatelessWidget {
   final MainProductModel product;
   final ValueChanged<int>? onDraw;
@@ -706,6 +913,8 @@ class MainProductDrawButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (product.isUpcoming) return _startingSoonButton(context);
+
     if (!product.isAvailable || product.isSoldOut) {
       return _button(
         context,
@@ -738,6 +947,24 @@ class MainProductDrawButtons extends StatelessWidget {
           Expanded(child: _draw(context, 100, context.color.primary)),
         ],
       ],
+    );
+  }
+
+  Widget _startingSoonButton(BuildContext context) {
+    final bool dark = context.isDark;
+    final Color primary = context.color.primary;
+    final Color text = _brandRed(context);
+
+    return AppButtonWidget(
+      disabledColor: primary.wOpacity(dark ? 0.16 : 0.08),
+      borderColor: text.wOpacity(dark ? 0.45 : 0.3),
+      radius: _radius,
+      padding: _padding,
+      builder: _label(
+        context.tr(AppStrings.startingSoon),
+        fontSize: dense ? kFont12 : kFont13,
+        color: text,
+      ),
     );
   }
 

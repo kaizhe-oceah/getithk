@@ -85,6 +85,9 @@ class AppStrings {
   static const String skip = 'skip';
   static const String soldOut = 'sold_out';
   static const String drawUnavailable = 'draw_unavailable';
+  static const String startingSoon = 'starting_soon';
+  static const String startsIn = 'starts_in';
+  static const String endsIn = 'ends_in';
   static const String buyPoints = 'buy_points';
   static const String drawLots = 'draw_lots';
   static const String trialDraw = 'trial_draw';
