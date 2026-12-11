@@ -1,4 +1,5 @@
 // Project imports:
+import '../components/draw_rules_notice.dart';
 import '../components/main_product/main_product_parts.dart';
 import '../components/sub_product/sub_product_parts.dart';
 import '../controllers/sub_product_controller.dart';
@@ -212,6 +213,8 @@ class SubProductPage extends StatelessWidget {
               onTopUp: controller.onRefresh,
             ),
           ),
+          6.heightSpace,
+          const DrawRulesNotice(),
         ],
       ),
     );

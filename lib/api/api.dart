@@ -83,6 +83,27 @@ class Api {
     );
   }
 
+  Future<void> deleteAccount({
+    required Function(ApiResponseModel) onSuccess,
+    bool showLoader = false,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      showLoader: showLoader,
+      apiUrl: apiUrl,
+      endPoint: kDeleteAccount,
+      withBearer: true,
+      params: {},
+      onSuccess: (response) => onSuccess(response),
+      onError: (error) {
+        ToastHelper.error(error);
+        if (onError != null) {
+          onError(error);
+        }
+      },
+    );
+  }
+
   // data.app_version: the app version under store review (on staging)
   Future<void> getAppSettings({
     required Function(ApiResponseModel) onSuccess,

@@ -2,7 +2,7 @@
 class TncModel {
   int? id;
 
-  /// [TncType.value]: 1 terms of service, 2 privacy policy.
+  /// [TncType.value]: 1 terms of service, 2 privacy policy, 3 official rules.
   int? type;
   String? title;
 

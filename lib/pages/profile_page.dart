@@ -78,6 +78,11 @@ class _ProfilePageState extends State<ProfilePage> {
       onTap: () => TncPage.open(context, TncType.privacy),
     ),
     _MenuItem(
+      AppStrings.officialRules,
+      image: AppAssets.menuTerms,
+      onTap: () => TncPage.open(context, TncType.rules),
+    ),
+    _MenuItem(
       AppStrings.onlineCustomerService,
       image: AppAssets.menuCustomerService,
       onTap: () => AppNavigator.pushNamed(

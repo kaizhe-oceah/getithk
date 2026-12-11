@@ -39,6 +39,12 @@ class SettingsPage extends StatelessWidget {
                 AppNavigator.pushNamed(context, RouteName.resetPasswordPage),
           ),
           8.heightSpace,
+          _row(
+            context,
+            label: AppStrings.deleteAccount,
+            onTap: () => _deleteAccount(context),
+          ),
+          8.heightSpace,
           InkWellWrapper(
             onTap: BottomSheetHelper.logout,
             child: Container(
@@ -56,6 +62,23 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final AppController app = context.read<AppController>();
+    final String deletedMessage = context.tr(AppStrings.accountDeleted);
+
+    final bool? isDeleted = await BottomSheetHelper.confirm(
+      title: AppStrings.deleteAccount,
+      description: AppStrings.deleteAccountDescription,
+      cancelText: AppStrings.cancel,
+      confirmText: AppStrings.deleteAccount,
+      onConfirm: app.deleteAccount,
+    );
+    if (isDeleted != true) return;
+
+    ToastHelper.success(deletedMessage);
+    await app.logout(isDeleted: true);
   }
 
   Widget _row(

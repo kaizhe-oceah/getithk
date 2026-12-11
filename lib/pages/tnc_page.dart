@@ -50,11 +50,11 @@ class _TncPageState extends State<TncPage> {
       forceOverlayStyle: AppColors.pageOverlayStyle,
       headerWidgets: [
         AppBarWidget(
-          text: context.tr(
-            widget.type == TncType.terms
-                ? AppStrings.termsOfService
-                : AppStrings.privacyPolicy,
-          ),
+          text: context.tr(switch (widget.type) {
+            TncType.terms => AppStrings.termsOfService,
+            TncType.privacy => AppStrings.privacyPolicy,
+            TncType.rules => AppStrings.officialRules,
+          }),
           backgroundColor: AppColors.backgroundColor,
           leading: const AppBarBackButton(),
         ),
@@ -80,11 +80,21 @@ class _TncPageState extends State<TncPage> {
       ),
       child: HtmlWidget(
         content,
-        textStyle: TextStyle(
-          fontSize: kFont14.sp,
-          color: AppColors.loginTextColor,
-        ),
+        factoryBuilder: _PageColorWidgetFactory.new,
+        textStyle: TextStyle(fontSize: kFont14.sp, color: AppColors.textColor),
       ),
     );
+  }
+}
+
+/// Ignores the HTML's own text and background colours: the backend's editor
+/// writes them inline (e.g. black), which would win over [HtmlWidget.textStyle].
+class _PageColorWidgetFactory extends WidgetFactory {
+  @override
+  void parseStyle(BuildTree tree, style) {
+    final String property = style.property;
+    if (property == 'color' || property.startsWith('background')) return;
+
+    super.parseStyle(tree, style);
   }
 }

@@ -1,6 +1,7 @@
 // API - Without Auth
 const kLogin = "/player/login";
 const kLogout = "/player/logout";
+const kDeleteAccount = "/player/delete-account";
 const kRegister = "/player/register";
 const kPhoneCodes = "/phone-codes";
 const kSendOtp = "/send-otp";

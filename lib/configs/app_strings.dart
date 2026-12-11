@@ -319,6 +319,11 @@ class AppStrings {
   static const String faqCancelAnswer = 'faq_cancel_answer';
   static const String termsOfService = 'terms_of_service';
   static const String privacyPolicy = 'privacy_policy';
+  static const String officialRules = 'official_rules';
+  static const String appleDisclaimer = 'apple_disclaimer';
+  static const String deleteAccount = 'delete_account';
+  static const String deleteAccountDescription = 'delete_account_description';
+  static const String accountDeleted = 'account_deleted';
   static const String registerAgreement = 'register_agreement';
   static const String onlineCustomerService = 'online_customer_service';
   static const String settings = 'settings';

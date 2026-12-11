@@ -134,9 +134,21 @@ class AppController with ChangeNotifier {
     );
   }
 
+  /// Deletes the player's account on the server; true once done. Log out
+  /// with isDeleted after.
+  Future<bool> deleteAccount() async {
+    bool isDeleted = false;
+    await ApiService.api.deleteAccount(
+      showLoader: true,
+      onSuccess: (_) => isDeleted = true,
+    );
+    return isDeleted;
+  }
+
   /// Clears the session, then on to the login page; with [toHome] (an
   /// expired session) the home tab fades in instead, logged out.
-  Future<void> logout({bool toHome = false}) async {
+  /// [isDeleted]: the account is gone, so its token would only get a 401.
+  Future<void> logout({bool toHome = false, bool isDeleted = false}) async {
     if (_isLoggingOut) return;
     _isLoggingOut = true;
 
@@ -144,7 +156,7 @@ class AppController with ChangeNotifier {
     SocketService.leaveSession();
 
     final String? token = await ApiService.getApiToken();
-    if (token != null && token.isNotEmpty) {
+    if (!isDeleted && token != null && token.isNotEmpty) {
       await ApiService.api.logout();
     }
 

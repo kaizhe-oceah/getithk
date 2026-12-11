@@ -27,7 +27,8 @@ enum AuthMethod {
 
 enum TncType {
   terms(1),
-  privacy(2);
+  privacy(2),
+  rules(3);
 
   const TncType(this.value);
   final int value;
