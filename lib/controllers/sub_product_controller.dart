@@ -2,6 +2,7 @@
 import '../imports.dart';
 import '../models/main_product_model.dart';
 import '../models/sub_product_model.dart';
+import '../models/tnc_model.dart';
 import '../services/socket_service.dart';
 import '../utils/draw_helper.dart';
 
@@ -20,6 +21,7 @@ class SubProductController extends ChangeNotifier {
 
   List<MainProductGradeModel> grades = [];
   SubProductModel? combProduct;
+  TncModel? rules;
 
   final List<StreamSubscription<Map<String, dynamic>>> _liveUpdates = [];
 
@@ -77,6 +79,9 @@ class SubProductController extends ChangeNotifier {
     isLoading = true;
     update();
 
+    // not awaited: the prizes don't wait for it
+    _fetchRules();
+
     await Future.wait([
       context.read<AppController>().getWalletBalance(),
       _fetch(id),
@@ -107,6 +112,15 @@ class SubProductController extends ChangeNotifier {
       combProduct = comb is Map
           ? SubProductModel.fromJson(Map<String, dynamic>.from(comb))
           : null;
+    },
+  );
+
+  Future<void> _fetchRules() => ApiService.api.getTnc(
+    type: TncType.rules,
+    onSuccess: (response) {
+      if (response.data is! Map) return;
+      rules = TncModel.fromJson(Map<String, dynamic>.from(response.data));
+      update();
     },
   );
 

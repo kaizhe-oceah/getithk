@@ -1,11 +1,12 @@
 // Project imports:
-import '../components/draw_rules_notice.dart';
 import '../components/main_product/main_product_parts.dart';
 import '../components/sub_product/sub_product_parts.dart';
+import '../components/tnc_content.dart';
 import '../controllers/sub_product_controller.dart';
 import '../imports.dart';
 import '../models/main_product_model.dart';
 import '../models/sub_product_model.dart';
+import '../models/tnc_model.dart';
 
 class SubProductPage extends StatelessWidget {
   final MainProductModel product;
@@ -46,6 +47,9 @@ class SubProductPage extends StatelessWidget {
   Widget _content(BuildContext context, SubProductController controller) {
     final MainProductModel product = controller.product;
     final Widget? about = _about(product);
+    final Widget? rules = controller.isLoading
+        ? null
+        : _rules(controller.rules);
 
     return Column(
       children: [
@@ -82,6 +86,7 @@ class SubProductPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                ?rules,
               ],
             ),
           ),
@@ -178,6 +183,26 @@ class SubProductPage extends StatelessWidget {
     );
   }
 
+  Widget? _rules(TncModel? tnc) {
+    final String title = tnc?.title?.trim() ?? '';
+    final String content = tnc?.content?.trim() ?? '';
+    if (content.isEmpty) return null;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_sidePadding, 30.r, _sidePadding, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title.isNotEmpty) ...[
+            AppText(title, fontSize: kFont15, fontWeight: FontWeight.w700),
+            10.heightSpace,
+          ],
+          TncContent(content),
+        ],
+      ),
+    );
+  }
+
   Widget _drawBar(BuildContext context, SubProductController controller) {
     final MainProductModel product = controller.product;
 
@@ -213,8 +238,6 @@ class SubProductPage extends StatelessWidget {
               onTopUp: controller.onRefresh,
             ),
           ),
-          6.heightSpace,
-          const DrawRulesNotice(),
         ],
       ),
     );
