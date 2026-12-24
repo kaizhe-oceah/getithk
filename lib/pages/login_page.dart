@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 
 // Project imports:
+import '../components/copyright_footer.dart';
 import '../components/default/bottom_nav_bar_widget.dart';
 import '../controllers/login_controller.dart';
 import '../controllers/register_controller.dart';
@@ -184,24 +185,32 @@ class _LoginPageState extends State<LoginPage> {
         color: AppColors.backgroundColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
-      child: AnimatedSize(
-        duration: _switchDuration,
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: AnimatedSwitcher(
-          duration: _switchDuration,
-          layoutBuilder: _topLeftLayout,
-          child: _isRegister
-              ? Consumer<RegisterController>(
-                  key: const ValueKey('register'),
-                  builder: (context, controller, _) =>
-                      _registerForm(controller),
-                )
-              : Consumer<LoginController>(
-                  key: const ValueKey('login'),
-                  builder: (context, controller, _) => _loginForm(controller),
-                ),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedSize(
+            duration: _switchDuration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: _switchDuration,
+              layoutBuilder: _topLeftLayout,
+              child: _isRegister
+                  ? Consumer<RegisterController>(
+                      key: const ValueKey('register'),
+                      builder: (context, controller, _) =>
+                          _registerForm(controller),
+                    )
+                  : Consumer<LoginController>(
+                      key: const ValueKey('login'),
+                      builder: (context, controller, _) =>
+                          _loginForm(controller),
+                    ),
+            ),
+          ),
+          24.heightSpace,
+          const CopyrightFooter(),
+        ],
       ),
     );
   }

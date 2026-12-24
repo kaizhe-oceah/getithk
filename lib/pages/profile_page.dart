@@ -1,5 +1,6 @@
 // Project imports:
 // import '../components/dark_mode_tile.dart';
+import '../components/copyright_footer.dart';
 import '../components/default/bottom_nav_bar_widget.dart';
 import '../components/points_pill.dart';
 import '../imports.dart';
@@ -183,6 +184,8 @@ class _ProfilePageState extends State<ProfilePage> {
               if (i > 0) 8.heightSpace,
               _menuTile(item, onTap: _menuAction(item)),
             ],
+            20.heightSpace,
+            const CopyrightFooter(),
           ],
         ),
       ),

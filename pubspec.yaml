@@ -2,7 +2,7 @@ name: getithk
 description: "GetItHK app."
 publish_to: "none"
 
-version: 1.0.6+9
+version: 1.0.6+11
 
 environment:
   sdk: ^3.11.1
@@ -196,17 +196,15 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter_launcher_icons:
-  image_path: "assets/images/app_icon.png"
+  # assets/images/app.jpeg with a white margin, so Android's round mask
+  # doesn't cut the text
+  image_path: "assets/launcher/app_icon.png"
   android: true
   ios: true
-  # iOS icons can't have alpha. app_icon.png pre-flattened onto black — the
-  # tool's own remove_alpha_ios leaves a green fringe on the disc edge.
-  image_path_ios: "assets/launcher/app_icon_ios.png"
   remove_alpha_ios: true
   min_sdk_android: 21
-  # Android 8+ adaptive icon: the logo on black, inset to match app_icon.png
-  adaptive_icon_background: "#000000"
-  adaptive_icon_foreground: "assets/images/app_logo.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/launcher/app_icon.png"
   adaptive_icon_foreground_inset: 17
   web:
     generate: true

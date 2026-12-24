@@ -104,7 +104,8 @@ class Api {
     );
   }
 
-  // data.app_version: the app version under store review (on staging)
+  // data.app_version (iOS) / app_version_android: the version under store
+  // review (on staging), empty when there's none
   Future<void> getAppSettings({
     required Function(ApiResponseModel) onSuccess,
     Function(String)? onError,

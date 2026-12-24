@@ -43,11 +43,13 @@ class ApiService {
     _api = Api(apiUrl: apiUrl);
   }
 
-  /// Asks the live API for app_version: this build, if it's that version
-  /// or newer, is the one under store review and switches to
-  /// [stagingConfig]; older builds, a missing app_version or no answer in
-  /// time stay live.
+  /// Asks the live API for this platform's version under store review: this
+  /// build, if it's that version or newer, switches to [stagingConfig]; older
+  /// builds, an empty version or no answer in time stay live.
   static Future<void> loadApiMode() async {
+    final String key = !kIsWeb && Platform.isAndroid
+        ? "app_version_android"
+        : "app_version";
     String reviewVersion = "";
 
     try {
@@ -56,7 +58,7 @@ class ApiService {
             onSuccess: (response) {
               final dynamic data = response.data;
               if (data is Map) {
-                reviewVersion = "${data["app_version"] ?? ""}".trim();
+                reviewVersion = "${data[key] ?? ""}".trim();
               }
             },
             onError: (_) {},
