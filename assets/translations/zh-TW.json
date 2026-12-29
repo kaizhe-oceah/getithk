@@ -363,5 +363,12 @@
   "have_account": "已有帳戶？",
   "dark_mode": "深色模式",
   "dark_mode_on": "已開啟，護眼更舒適",
-  "dark_mode_off": "已關閉"
+  "dark_mode_off": "已關閉",
+  "password_hint": "輸入至少{}個位數",
+  "re_enter_password": "再次輸入密碼",
+  "otp_hint": "輸入6位驗證碼",
+  "get_otp": "獲取驗證碼",
+  "otp_email_note": "(若未收到驗證信，請檢查「垃圾郵件」或「促銷內容」分類)",
+  "referral_code_label": "推薦碼",
+  "referral_code_hint": "如有推薦碼可輸入"
 }

@@ -49,6 +49,8 @@ class HomeController extends ChangeNotifier {
 
   int page = 1;
 
+  bool hasMoreProducts = false;
+
   final Map<int, List<MainProductModel>> _cachedProducts = {};
 
   static const int _perPage = 10;
@@ -320,6 +322,7 @@ class HomeController extends ChangeNotifier {
   Future<void> getProductListing() async {
     final int? categoryId = selectedCategoryId;
     if (categoryId == null) {
+      hasMoreProducts = false;
       refreshController.loadNoData();
       return;
     }
@@ -347,14 +350,19 @@ class HomeController extends ChangeNotifier {
         }
 
         int totalPages = response.data['total_pages'];
-        if (page < totalPages) {
+        hasMoreProducts = page < totalPages;
+        if (hasMoreProducts) {
           page += 1;
           refreshController.loadComplete();
         } else {
           refreshController.loadNoData();
         }
       },
-      onError: (_) => refreshController.loadFailed(),
+      onError: (_) {
+        // the list's footer stays, to say so and to try again
+        if (load == _productsLoad) hasMoreProducts = true;
+        refreshController.loadFailed();
+      },
     );
   }
 

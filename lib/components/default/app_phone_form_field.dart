@@ -56,6 +56,9 @@ class AppPhoneFormField extends StatefulWidget {
   /// the form doesn't jump when one shows.
   final bool reserveErrorSpace;
 
+  /// The country in a box of its own before the number's, without the flag.
+  final bool separateCountry;
+
   const AppPhoneFormField({
     super.key,
     required this.initPhoneNumber,
@@ -82,6 +85,7 @@ class AppPhoneFormField extends StatefulWidget {
     this.errorMaxLines = 2,
     this.errorTextSize = kFont13,
     this.reserveErrorSpace = false,
+    this.separateCountry = false,
   });
 
   @override
@@ -246,36 +250,104 @@ class _AppPhoneFormFieldState extends State<AppPhoneFormField> {
       validator: (_) => _validate(),
       builder: (field) {
         final Color? errorColor = field.hasError ? AppColors.redColor : null;
+        final bool separate = widget.separateCountry;
+
+        final Widget input = AppTextFormField(
+          controller: _textController,
+          focusNode: widget.focusNode,
+          enabled: widget.enabled,
+          textInputType: TextInputType.phone,
+          textInputFormatter: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(15),
+          ],
+          labelText: separate ? null : widget.labelText,
+          labelTextSize: widget.labelTextSize ?? kFont13,
+          labelFontWeight: widget.labelFontWeight,
+          labelColor: widget.labelColor,
+          hintText: widget.hintText,
+          hintTextColor: widget.hintTextColor,
+          textColor: widget.textColor,
+          textSize: widget.textSize ?? kFont13,
+          radius: widget.radius,
+          borderColor: errorColor ?? widget.borderColor,
+          focusBorderColor: errorColor ?? widget.focusBorderColor,
+          prefixIcon: separate
+              ? SizedBox(width: 16.r, height: widget.height)
+              : _countryButton(),
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTextFormField(
-              controller: _textController,
-              focusNode: widget.focusNode,
-              enabled: widget.enabled,
-              textInputType: TextInputType.phone,
-              textInputFormatter: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(15),
-              ],
-              labelText: widget.labelText,
-              labelTextSize: widget.labelTextSize ?? kFont13,
-              labelFontWeight: widget.labelFontWeight,
-              labelColor: widget.labelColor,
-              hintText: widget.hintText,
-              hintTextColor: widget.hintTextColor,
-              textColor: widget.textColor,
-              textSize: widget.textSize ?? kFont13,
-              radius: widget.radius,
-              borderColor: errorColor ?? widget.borderColor,
-              focusBorderColor: errorColor ?? widget.focusBorderColor,
-              prefixIcon: _countryButton(),
-            ),
+            if (separate) ...[
+              if (widget.labelText != null) _label(widget.labelText!),
+              Row(
+                children: [
+                  _countryBox(),
+                  8.widthSpace,
+                  Expanded(child: input),
+                ],
+              ),
+            ] else
+              input,
             _error(field.errorText),
           ],
         );
       },
+    );
+  }
+
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5).r,
+      child: AppText(
+        text,
+        fontSize: widget.labelTextSize ?? kFont13,
+        fontWeight: widget.labelFontWeight ?? FontWeight.w600,
+        color: widget.labelColor,
+      ),
+    );
+  }
+
+  /// +852 ▾ in its own box, for [AppPhoneFormField.separateCountry].
+  Widget _countryBox() {
+    final List<PhoneCodeModel> codes = _phoneCodes;
+    final bool canPick = widget.enabled && codes.length > 1;
+
+    return InkWellWrapper(
+      onTap: canPick ? () => _openCountryPicker(codes) : null,
+      child: Container(
+        height: widget.height,
+        constraints: BoxConstraints(minWidth: 88.r),
+        padding: const EdgeInsets.symmetric(horizontal: 12).r,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceColor,
+          borderRadius: BorderRadius.circular(widget.radius).r,
+          border: Border.all(
+            color: widget.borderColor ?? AppColors.greyLightColor,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText(
+              _country.dialCode ?? '',
+              fontSize: widget.textSize ?? kFont13,
+              color: widget.textColor ?? AppColors.loginTextColor,
+            ),
+            if (canPick) ...[
+              6.widthSpace,
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 20.r,
+                color: widget.hintTextColor ?? AppColors.greyColor,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

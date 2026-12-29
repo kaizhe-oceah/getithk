@@ -10,13 +10,18 @@ import '../../imports.dart';
 
 class BottomNavigationWidget extends StatelessWidget {
   const BottomNavigationWidget({super.key});
-  static const double _lowerBy = 20;
+
+  /// iOS: closer to the home indicator. Android keeps clear of the system
+  /// buttons.
+  static double get _lowerBy => isAndroid() ? 0 : 20;
 
   static bool get glassSupported => ui.ImageFilter.isShaderFilterSupported;
 
-  static double contentBottomInset(BuildContext context) =>
-      glassSupported ? LiquidGlassNavBar.contentBottomInset + 20 : 12;
-  //  MediaQuery.paddingOf(context).bottom
+  static double contentBottomInset(BuildContext context) {
+    if (!glassSupported) return 12;
+    return LiquidGlassNavBar.contentBottomInset +
+        (isAndroid() ? MediaQuery.paddingOf(context).bottom : 20);
+  }
 
   @override
   Widget build(BuildContext context) {

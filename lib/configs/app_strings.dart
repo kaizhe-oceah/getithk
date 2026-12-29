@@ -372,4 +372,12 @@ class AppStrings {
   static const String darkMode = "dark_mode";
   static const String darkModeOn = "dark_mode_on";
   static const String darkModeOff = "dark_mode_off";
+
+  static const String passwordHint = "password_hint";
+  static const String reEnterPassword = "re_enter_password";
+  static const String otpHint = "otp_hint";
+  static const String getOtp = "get_otp";
+  static const String otpEmailNote = "otp_email_note";
+  static const String referralCodeLabel = "referral_code_label";
+  static const String referralCodeHint = "referral_code_hint";
 }

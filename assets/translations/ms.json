@@ -363,5 +363,12 @@
   "have_account": "Sudah ada akaun?",
   "dark_mode": "Mod Gelap",
   "dark_mode_on": "Hidup, lebih selesa untuk mata",
-  "dark_mode_off": "Mati"
+  "dark_mode_off": "Mati",
+  "password_hint": "Sekurang-kurangnya {} aksara",
+  "re_enter_password": "Masukkan semula kata laluan",
+  "otp_hint": "Masukkan kod 6 digit",
+  "get_otp": "Dapatkan OTP",
+  "otp_email_note": "(Tidak menerima e-mel? Semak folder Spam atau Promosi)",
+  "referral_code_label": "Kod Rujukan",
+  "referral_code_hint": "Masukkan jika ada"
 }

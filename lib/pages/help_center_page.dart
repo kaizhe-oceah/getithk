@@ -55,7 +55,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   Widget build(BuildContext context) {
     return AppScaffold.basic(
       backgroundColor: AppColors.backgroundColor,
-      forceOverlayStyle: SystemUiOverlayStyle.light,
+      forceOverlayStyle: AppColors.headerOverlayStyle,
       headerWidgets: [_header(context)],
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(

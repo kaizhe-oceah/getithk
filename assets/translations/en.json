@@ -363,5 +363,12 @@
   "have_account": "Already have an account?",
   "dark_mode": "Dark Mode",
   "dark_mode_on": "On, easier on the eyes",
-  "dark_mode_off": "Off"
+  "dark_mode_off": "Off",
+  "password_hint": "At least {} characters",
+  "re_enter_password": "Re-enter your password",
+  "otp_hint": "Enter the 6-digit code",
+  "get_otp": "Get OTP",
+  "otp_email_note": "(Didn't get the email? Check your Spam or Promotions folder)",
+  "referral_code_label": "Referral Code",
+  "referral_code_hint": "Enter one if you have it"
 }

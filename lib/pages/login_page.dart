@@ -10,9 +10,11 @@ import '../components/default/bottom_nav_bar_widget.dart';
 import '../controllers/login_controller.dart';
 import '../controllers/register_controller.dart';
 import '../imports.dart';
+import 'login_android_page.dart';
 import 'tnc_page.dart';
 
-class LoginPage extends StatefulWidget {
+/// Log in and sign up; Android has its own design.
+class LoginPage extends StatelessWidget {
   final bool isRegister;
 
   final bool isTab;
@@ -20,10 +22,23 @@ class LoginPage extends StatefulWidget {
   const LoginPage({this.isRegister = false, this.isTab = false, super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  Widget build(BuildContext context) => isAndroid()
+      ? LoginAndroidPage(isRegister: isRegister, isTab: isTab)
+      : _DefaultLoginPage(isRegister: isRegister, isTab: isTab);
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _DefaultLoginPage extends StatefulWidget {
+  final bool isRegister;
+
+  final bool isTab;
+
+  const _DefaultLoginPage({required this.isRegister, required this.isTab});
+
+  @override
+  State<_DefaultLoginPage> createState() => _DefaultLoginPageState();
+}
+
+class _DefaultLoginPageState extends State<_DefaultLoginPage> {
   static const Duration _switchDuration = Duration(milliseconds: 250);
 
   late bool _isRegister = widget.isRegister;
@@ -74,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
       ],
       child: AppScaffold.basic(
         backgroundColor: AppColors.backgroundColor,
-        forceOverlayStyle: SystemUiOverlayStyle.light,
+        forceOverlayStyle: AppColors.headerOverlayStyle,
         child: Stack(
           children: [
             SingleChildScrollView(

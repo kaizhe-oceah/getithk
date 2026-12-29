@@ -21,8 +21,20 @@ class AppColors {
       isDark ? darkModeBackgroundColor : whiteColor;
   static Color get surfaceColor => isDark ? darkModeSurfaceColor : whiteColor;
   static Color get textColor => isDark ? whiteColor : blackColor;
-  static SystemUiOverlayStyle get pageOverlayStyle =>
-      isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+  static SystemUiOverlayStyle get pageOverlayStyle => isDark
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark.copyWith(
+          // Android's own navigation bar is black otherwise
+          systemNavigationBarColor: whiteColor,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        );
+
+  /// White status bar icons, for a red or photo header or behind a sheet.
+  static SystemUiOverlayStyle get headerOverlayStyle =>
+      pageOverlayStyle.copyWith(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      );
 
   // normal colors
   static const Color secondaryColorSoild = Color.fromRGBO(0, 102, 246, 1);
@@ -91,6 +103,7 @@ class AppColors {
   static Color get loginTextColor =>
       isDark ? const Color(0xFFF2F4F7) : const Color(0xFF101725);
   static const Color loginHintColor = Color(0xFF8497AE);
+  static const Color loginLinkColor = Color(0xFF64748B);
   static Color get loginFieldColor =>
       isDark ? darkModeRaisedColor : const Color(0xFFEEF3F8);
   static Color get loginDividerColor =>

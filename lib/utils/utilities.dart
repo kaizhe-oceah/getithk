@@ -32,6 +32,9 @@ void printLog(dynamic message, {String name = ""}) {
   }
 }
 
+/// The Android app, not Android's browser.
+bool isAndroid() => !kIsWeb && Platform.isAndroid;
+
 bool isStaging() {
   if (GlobalConfigs().get("environment") == Environment.staging.name) {
     return true;

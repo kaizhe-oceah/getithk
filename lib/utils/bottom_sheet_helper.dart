@@ -43,6 +43,7 @@ class BottomSheetHelper {
       expand: false,
       useRootNavigator: true,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       isDismissible: isDismissable,
       enableDrag: enableDrag,
       builder: (context) {
@@ -117,6 +118,7 @@ class BottomSheetHelper {
       barrierColor: Colors.black54,
       shape: roundShapeBorder,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       topControl: const SizedBox.shrink(),
       builder: (context) =>
           BottomSheetTagFilter(selected: selected, onConfirm: onConfirm),
@@ -134,6 +136,7 @@ class BottomSheetHelper {
       barrierColor: Colors.black54,
       shape: roundShapeBorder,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       topControl: const SizedBox.shrink(),
       builder: (context) =>
           BottomSheetCategoryFilter(selected: selected, onConfirm: onConfirm),
@@ -204,6 +207,7 @@ class BottomSheetHelper {
       barrierColor: Colors.black54,
       shape: roundShapeBorder,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       topControl: const SizedBox.shrink(),
       builder: (context) => BottomSheetConfirm(
         title: title,
@@ -221,6 +225,7 @@ class BottomSheetHelper {
       barrierColor: Colors.black54,
       shape: roundShapeBorder,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       builder: (context) => const BottomSheetLogout(),
       topControl: const SizedBox.shrink(),
     );
@@ -232,6 +237,7 @@ class BottomSheetHelper {
       barrierColor: Colors.black54,
       shape: roundShapeBorder,
       backgroundColor: AppColors.surfaceColor,
+      overlayStyle: AppColors.headerOverlayStyle,
       isDismissible: false,
       enableDrag: false,
       builder: (context) => const BottomSheetNoInternetConnection(),

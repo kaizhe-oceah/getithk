@@ -10,6 +10,7 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 // Project imports:
+import '../components/company_footer.dart';
 import '../components/default/bottom_nav_bar_widget.dart';
 import '../components/default/filter_button.dart';
 import '../components/main_product/main_product_card.dart';
@@ -147,7 +148,9 @@ class _HomePageState extends State<HomePage>
             controller: controller.refreshController,
             onRefresh: controller.onRefresh,
             enablePullUp:
-                !controller.isLoading && !controller.isLoadingProducts,
+                !controller.isLoading &&
+                !controller.isLoadingProducts &&
+                controller.hasMoreProducts,
             onLoading: controller.onLoading,
             footerHeight:
                 kHorizontalPadding +
@@ -226,14 +229,35 @@ class _HomePageState extends State<HomePage>
       ),
       imageAspectRatio: HomePage._backgroundAspectRatio,
       color: HomePage._productsBackgroundColor,
-      sliver: SliverPadding(
-        padding: EdgeInsets.fromLTRB(
-          kHorizontalPadding.r,
-          kHorizontalPadding.r,
-          kHorizontalPadding.r,
-          16.r,
-        ),
-        sliver: _productList(context, controller),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              kHorizontalPadding.r,
+              kHorizontalPadding.r,
+              kHorizontalPadding.r,
+              16.r,
+            ),
+            sliver: _productList(context, controller),
+          ),
+          if (!controller.isLoading &&
+              !controller.isLoadingProducts &&
+              !controller.hasMoreProducts)
+            // at the screen's bottom when the products don't reach it
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _movesWithSwipe(
+                  CompanyFooter(
+                    bottomInset: BottomNavigationWidget.contentBottomInset(
+                      context,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
