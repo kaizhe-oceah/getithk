@@ -126,6 +126,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpGet(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPhoneCodes,
@@ -231,6 +232,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kProfile,
@@ -252,6 +254,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kBanner,
@@ -272,6 +275,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPageBanner,
@@ -305,6 +309,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kProductCategoryListing,
@@ -326,6 +331,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kTNC,
@@ -352,6 +358,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kProductMainProductListing,
@@ -382,6 +389,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -404,6 +412,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -427,6 +436,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -518,6 +528,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -578,6 +589,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -603,6 +615,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -630,6 +643,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -659,6 +673,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -681,6 +696,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -703,6 +719,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -774,6 +791,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kProductGradeListing,
@@ -796,6 +814,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       withBearer: true,
@@ -985,6 +1004,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kAllDrawVideoListing,
@@ -1001,6 +1021,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kSubMainProductListing,
@@ -1021,6 +1042,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kProductTagListing,
@@ -1041,6 +1063,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kWalletBalance,
@@ -1063,6 +1086,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPlayerInvitePointListing,
@@ -1084,6 +1108,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPlayerAccumulateBoxListing,
@@ -1132,6 +1157,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPlayerStockListing,
@@ -1158,6 +1184,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kStockSummary,
@@ -1231,6 +1258,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpPost(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kTopupBonusListing,
@@ -1252,6 +1280,7 @@ class Api {
     Function(String)? onError,
   }) async {
     await HttpClientCustom.httpGet(
+      canRetry: true,
       showLoader: showLoader,
       apiUrl: apiUrl,
       endPoint: kPaymentMethod,

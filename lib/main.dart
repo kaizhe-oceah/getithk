@@ -7,6 +7,7 @@ import "package:url_strategy/url_strategy.dart";
 
 // Project imports:
 import "components/default/lifecycle_manager.dart";
+import "components/default/offline_banner.dart";
 import "controllers/main_controller.dart";
 import "firebase_options.dart";
 import "routes/route_generator.dart";
@@ -142,6 +143,7 @@ class MyApp extends StatelessWidget {
             title: "GETiT",
             builder: (context, widget) {
               widget = EasyLoading.init()(context, widget);
+              widget = Stack(children: [widget, const OfflineBanner()]);
               widget = botToastBuilder(context, widget);
 
               Widget app = RepaintBoundary(

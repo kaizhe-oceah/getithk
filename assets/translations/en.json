@@ -329,6 +329,7 @@
   "back_to_options": "Back to options",
   "something_went_wrong": "Something Went Wrong",
   "request_timed_out": "Request timed out.",
+  "connection_failed": "Connection failed. Please try again later.",
   "http_error": "HTTP error occurred.",
   "unknown_error": "Unknown error occurred.",
   "session_expired": "Session expired",

@@ -1,81 +1,58 @@
-// Dart imports:
-import "dart:developer";
-
 // Package imports:
-import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 // Project imports:
 import '../imports.dart';
 
+/// Watches for the phone losing its connection: no Wi-Fi and no mobile data.
 class NetworkService {
-  static final NetworkService _networkService = NetworkService._internal();
+  /// Switching from Wi-Fi to mobile data, or coming back from the background,
+  /// looks like no connection for a moment.
+  static const Duration _settling = Duration(seconds: 2);
 
-  factory NetworkService() {
-    return _networkService;
+  static final ValueNotifier<bool> isBannerShown = ValueNotifier(false);
+
+  static bool _isOffline = false;
+  static bool get isOffline => _isOffline;
+
+  static StreamSubscription<List<ConnectivityResult>>? _subscription;
+  static Timer? _timer;
+
+  static void start() {
+    if (kIsWeb || _subscription != null) return;
+
+    _subscription = Connectivity().onConnectivityChanged.listen(_onChanged);
+    check();
   }
 
-  NetworkService._internal();
-
-  bool _isDialogOpen = false;
-  bool _isFirstTime = true;
-
-  static Future<dynamic> shouldListenNetwork() async {
-    if (kIsWeb) return;
-
-    await _networkService.initNetworkService();
+  /// Asks again; for changes missed while in the background.
+  static Future<void> check() async {
+    if (_subscription == null) return;
+    _onChanged(await Connectivity().checkConnectivity());
   }
 
-  Future<void> initNetworkService() async {
-    try {
-      InternetConnection().onStatusChange.listen((status) {
-        printLog(
-            "InternetStatus.disconnected: ${status == InternetStatus.disconnected}");
-
-        if (status == InternetStatus.disconnected) {
-          _showNoConnectionDialog();
-        } else {
-          if (_isFirstTime) {
-            _isFirstTime = false;
-            return;
-          }
-
-          _dismissDialog();
-          _showSnackbar();
-        }
+  static void _onChanged(List<ConnectivityResult> results) {
+    _timer?.cancel();
+    if (_isConnected(results)) {
+      _update(isOffline: false);
+    } else if (!_isOffline) {
+      _timer = Timer(_settling, () async {
+        final results = await Connectivity().checkConnectivity();
+        if (!_isConnected(results)) _update(isOffline: true);
       });
-    } catch (e) {
-      log("ERROR : $e");
     }
   }
 
-  void _showNoConnectionDialog() {
-    if (!_isDialogOpen) {
-      if (_isFirstTime) {
-        _isFirstTime = false;
-      }
+  static bool _isConnected(List<ConnectivityResult> results) =>
+      results.any((element) => element != ConnectivityResult.none);
 
-      _isDialogOpen = true;
-      BottomSheetHelper.noInternetConnection();
+  static void _update({required bool isOffline}) {
+    if (isOffline == _isOffline) return;
+
+    _isOffline = isOffline;
+    isBannerShown.value = isOffline;
+    if (!isOffline) {
+      ToastHelper.success(NavigationService.context.tr(AppStrings.backOnline));
     }
-  }
-
-  void _dismissDialog() {
-    if (_isDialogOpen) {
-      _isDialogOpen = false;
-      AppNavigator.pop(NavigationService.context);
-    }
-  }
-
-  void _showSnackbar() {
-    ScaffoldMessenger.of(NavigationService.context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.greenColor,
-        content: AppText(
-          NavigationService.context.tr(AppStrings.backOnline),
-          color: AppColors.whiteColor,
-        ),
-        duration: 2.seconds,
-      ),
-    );
   }
 }

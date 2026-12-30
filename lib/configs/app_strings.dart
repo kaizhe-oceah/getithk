@@ -344,6 +344,7 @@ class AppStrings {
   static const String signUp = 'sign_up';
   static const String somethingWentWrong = 'something_went_wrong';
   static const String requestTimedOut = 'request_timed_out';
+  static const String connectionFailed = 'connection_failed';
   static const String httpError = 'http_error';
   static const String unknownError = 'unknown_error';
   static const String sessionExpired = 'session_expired';

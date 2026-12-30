@@ -329,6 +329,7 @@
   "back_to_options": "返回選擇方式",
   "something_went_wrong": "發生錯誤",
   "request_timed_out": "請求逾時。",
+  "connection_failed": "連線失敗，請稍後再試。",
   "http_error": "發生 HTTP 錯誤。",
   "unknown_error": "發生未知錯誤。",
   "session_expired": "登入已逾時",

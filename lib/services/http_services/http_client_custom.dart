@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 // Project imports:
 import '../../imports.dart';
 import '../../utils/api_path_signer.dart';
+import '../app_background.dart';
+import '../network_service.dart';
 import 'http_logger_custom.dart';
 import 'http_service_custom.dart';
 
@@ -37,6 +39,43 @@ class HttpClientCustom {
   static String _url(String? apiUrl, String? endPoint) =>
       "$apiUrl${signEndPoint(endPoint ?? "")}";
 
+  static const int _maxRetries = 2;
+
+  /// [send]'s response. With [canRetry] (calls that only read: a draw or an
+  /// order sent twice would count twice), it's sent again if the app being in
+  /// the background is what cut it off.
+  static Future<Response> _send(
+    Future<Response> Function() send, {
+    required bool canRetry,
+  }) async {
+    for (int retries = 0; ; retries++) {
+      final DateTime start = DateTime.now();
+      try {
+        return await send();
+      } on DioException {
+        if (!canRetry ||
+            retries == _maxRetries ||
+            !AppBackground.interrupted(start)) {
+          rethrow;
+        }
+        await AppBackground.untilResumed();
+        await 1.delay();
+      }
+    }
+  }
+
+  static void _onFailed(DioException error, {bool canRetry = false}) {
+    // the no-connection banner says so already
+    if (canRetry && NetworkService.isOffline) {
+      Loader.hide();
+      return;
+    }
+    HttpServiceCustom.catchErrorHandler(
+      error: error,
+      onError: ToastHelper.error,
+    );
+  }
+
   /// Get method
   static Future<void> httpGet({
     required String? apiUrl,
@@ -49,12 +88,12 @@ class HttpClientCustom {
     bool isRethrowRequired = false,
     Function(String)? onError,
     bool showLoader = false,
+    bool canRetry = false,
   }) async {
     if (showLoader) Loader.show();
 
     try {
       String? token = tempToken ?? await ApiService.getApiToken();
-      final String url = customUrl ?? _url(apiUrl, endPoint);
 
       final queryParams = <String, dynamic>{
         "language": _language,
@@ -62,14 +101,17 @@ class HttpClientCustom {
         if (params != null) ...params,
       };
 
-      final response = await _dio.get(
-        url,
-        queryParameters: queryParams,
-        options: Options(
-          headers: _headers(token),
-          validateStatus: (status) {
-            return true;
-          },
+      final response = await _send(
+        canRetry: canRetry,
+        () => _dio.get(
+          customUrl ?? _url(apiUrl, endPoint),
+          queryParameters: queryParams,
+          options: Options(
+            headers: _headers(token),
+            validateStatus: (status) {
+              return true;
+            },
+          ),
         ),
       );
 
@@ -85,11 +127,7 @@ class HttpClientCustom {
       if (isRethrowRequired) {
         rethrow;
       } else {
-        Loader.hide();
-        ToastHelper.error(
-          e.message ??
-              NavigationService.context.tr(AppStrings.somethingWentWrong),
-        );
+        _onFailed(e, canRetry: canRetry);
       }
     } catch (e) {
       Loader.hide();
@@ -110,24 +148,27 @@ class HttpClientCustom {
     Function(dynamic)? onEmpty,
     Function(String)? onError,
     bool showLoader = false,
+    bool canRetry = false,
   }) async {
     if (showLoader) Loader.show();
 
     try {
       String? token = tempToken ?? await ApiService.getApiToken();
-      final String url = customUrl ?? _url(apiUrl, endPoint);
 
       params["language"] = _language;
       params["timezone"] = kApiTimezone;
 
-      final response = await _dio.post(
-        url,
-        data: params,
-        options: Options(
-          headers: _headers(token),
-          validateStatus: (status) {
-            return true;
-          },
+      final response = await _send(
+        canRetry: canRetry,
+        () => _dio.post(
+          customUrl ?? _url(apiUrl, endPoint),
+          data: params,
+          options: Options(
+            headers: _headers(token),
+            validateStatus: (status) {
+              return true;
+            },
+          ),
         ),
       );
 
@@ -143,11 +184,7 @@ class HttpClientCustom {
       if (isRethrowRequired) {
         rethrow;
       } else {
-        Loader.hide();
-        ToastHelper.error(
-          e.message ??
-              NavigationService.context.tr(AppStrings.somethingWentWrong),
-        );
+        _onFailed(e, canRetry: canRetry);
       }
     } catch (e) {
       Loader.hide();
@@ -248,10 +285,7 @@ class HttpClientCustom {
       if (isRethrowRequired) {
         rethrow;
       } else {
-        Loader.hide();
-        ToastHelper.error(
-          e.message ?? NavigationService.context.tr(AppStrings.uploadFailed),
-        );
+        _onFailed(e);
       }
     } catch (e) {
       Loader.hide();

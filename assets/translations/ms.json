@@ -329,6 +329,7 @@
   "back_to_options": "Kembali ke pilihan",
   "something_went_wrong": "Ada yang tak kena",
   "request_timed_out": "Permintaan tamat masa.",
+  "connection_failed": "Sambungan gagal. Sila cuba lagi nanti.",
   "http_error": "Ralat HTTP berlaku.",
   "unknown_error": "Ralat tidak diketahui berlaku.",
   "session_expired": "Sesi telah tamat",

@@ -2,7 +2,7 @@ name: getithk
 description: "GetItHK app."
 publish_to: "none"
 
-version: 1.0.7+13
+version: 1.0.7+14
 
 environment:
   sdk: ^3.11.1
@@ -142,7 +142,7 @@ dependencies:
   confetti: ^0.8.0
   flutter_datetime_picker_plus: ^2.2.0
   qr_code_scanner_plus: ^2.1.1
-  internet_connection_checker_plus: ^3.1.1
+  connectivity_plus: ^7.3.2
   lottie: ^3.3.1
   open_settings_plus: ^0.5.0
   # ttlock_flutter: ^0.3.7
@@ -177,6 +177,11 @@ dependencies:
   haptic_feedback: ^0.6.5
 
 dependency_overrides:
+  # connectivity_plus needs these; network_info_plus and file_picker ask for
+  # older ones. Linux only, so neither iOS nor Android uses them.
+  nm: ^0.6.0
+  dbus: ^0.8.0
+
   # camera_android: 0.10.6
 
   # Upstream 7.0.7296 (latest on pub.dev) extends the now-final IconData class,

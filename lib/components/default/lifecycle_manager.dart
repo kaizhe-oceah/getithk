@@ -3,6 +3,8 @@ import "package:universal_html/html.dart" as html;
 
 // Project imports:
 import '../../imports.dart';
+import '../../services/app_background.dart';
+import '../../services/network_service.dart';
 
 class LifeCycleManager extends StatefulWidget {
   final Widget child;
@@ -46,8 +48,15 @@ class _LifeCycleManagerState extends State<LifeCycleManager>
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.resumed) {
       printLog("************** RESUMED");
+      AppBackground.leave();
+      NetworkService.check();
+    } else if (state == AppLifecycleState.inactive) {
+      // in front already, but under a system dialog (a permission's) there's
+      // no resumed until it's closed
+      AppBackground.leave();
     } else if (state == AppLifecycleState.paused) {
       printLog("************** PAUSED");
+      AppBackground.enter();
     } else if (state == AppLifecycleState.detached) {
       printLog("************** DETACHED");
     }

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 
 // Project imports:
 import '../../imports.dart';
+import '../network_service.dart';
 
 class HttpServiceCustom {
   static BuildContext context = NavigationService.context;
@@ -30,16 +31,21 @@ class HttpServiceCustom {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          errorMessage = context.tr(AppStrings.requestTimedOut);
+          errorMessage = context.tr(
+            NetworkService.isOffline
+                ? AppStrings.noInternetConnection
+                : AppStrings.requestTimedOut,
+          );
           break;
         case DioExceptionType.badResponse:
           errorMessage = _extractErrorMessage(error.response);
           break;
-        case DioExceptionType.unknown:
-          errorMessage = context.tr(AppStrings.unknownError);
-          break;
         default:
-          errorMessage = error.message ?? errorMessage;
+          errorMessage = context.tr(
+            NetworkService.isOffline
+                ? AppStrings.noInternetConnection
+                : AppStrings.connectionFailed,
+          );
       }
     }
 

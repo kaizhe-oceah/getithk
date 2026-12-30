@@ -49,23 +49,7 @@ class ToastHelper {
           16.r,
           10.r,
         ),
-        decoration: BoxDecoration(
-          // raised and outlined in dark, to stand off a dark dialog or sheet
-          color: AppColors.isDark
-              ? AppColors.darkModeRaisedColor
-              : AppColors.whiteColor,
-          border: AppColors.isDark
-              ? Border.all(color: AppColors.darkModeBorderColor)
-              : null,
-          borderRadius: BorderRadius.circular(12).r,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.blackColor.wOpacity(0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: cardDecoration,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -86,6 +70,24 @@ class ToastHelper {
       ),
     );
   }
+
+  static BoxDecoration get cardDecoration => BoxDecoration(
+    // raised and outlined in dark, to stand off a dark dialog or sheet
+    color: AppColors.isDark
+        ? AppColors.darkModeRaisedColor
+        : AppColors.whiteColor,
+    border: AppColors.isDark
+        ? Border.all(color: AppColors.darkModeBorderColor)
+        : null,
+    borderRadius: BorderRadius.circular(12).r,
+    boxShadow: [
+      BoxShadow(
+        color: AppColors.blackColor.wOpacity(0.12),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
+      ),
+    ],
+  );
 
   /// Up from a little below, fading in and settling to size; back out the
   /// same way.

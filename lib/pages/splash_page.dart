@@ -5,10 +5,9 @@ import 'package:upgrader/upgrader.dart';
 import '../components/splash_view.dart';
 import '../controllers/home_controller.dart';
 import '../imports.dart';
+import '../services/network_service.dart';
 import '../services/notification_service.dart';
 import '../services/socket_service.dart';
-
-// import '../services/network_service.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -60,6 +59,7 @@ class _SplashPageState extends State<SplashPage>
       await 0.001.delay();
       NotificationService.shouldListenNotification();
       SocketService.start();
+      NetworkService.start();
 
       if (AppPreferences.getUser() != null) {
         await context.read<ThemeController>().loadTheme();
