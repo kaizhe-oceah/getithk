@@ -74,7 +74,8 @@ class SubProductPage extends StatelessWidget {
                             10.heightSpace,
                             if (about != null) ...[about, 10.heightSpace],
                             _tagsAndPrice(product),
-                            if (product.hasTopupUnlock) ...[
+                            if (product.hasTopupUnlock &&
+                                !product.isUpcoming) ...[
                               10.heightSpace,
                               MainProductTopupUnlock(product: product),
                             ],
@@ -232,11 +233,28 @@ class SubProductPage extends StatelessWidget {
           MainProductCountdown(
             product: product,
             onStarted: controller.onRefresh,
-            builder: (context) => MainProductDrawButtons(
-              product: product,
-              onDraw: controller.onDraw,
-              onTopUp: controller.onRefresh,
-            ),
+            builder: (context) {
+              final Duration? toStart = product.timeToStart;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MainProductDrawLimit(product: product),
+                  MainProductDrawButtons(
+                    product: product,
+                    onDraw: controller.onDraw,
+                    onTopUp: controller.onRefresh,
+                  ),
+                  if (toStart != null && !product.isSoldOut) ...[
+                    8.heightSpace,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10).r,
+                      child: MainProductStartsIn(left: toStart),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ],
       ),

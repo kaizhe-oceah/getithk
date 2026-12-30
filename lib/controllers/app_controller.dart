@@ -95,8 +95,13 @@ class AppController with ChangeNotifier {
   /// (with a toast), isn't live yet (coming soon dialog), was cancelled or
   /// failed.
   Future<String?> socialToken(SocialProvider provider) async {
-    // Facebook and Apple only work on staging for now
-    if (!ApiService.isTrial && provider != SocialProvider.google) {
+    // the rest only work on staging for now
+    final bool isLive = switch (provider) {
+      SocialProvider.google => true,
+      SocialProvider.apple => isIOS(),
+      SocialProvider.facebook => false,
+    };
+    if (!ApiService.isTrial && !isLive) {
       _socialComingSoon(provider);
       return null;
     }

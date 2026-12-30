@@ -59,10 +59,7 @@ class MainProductGridCard extends StatelessWidget {
                 onStarted: onStarted,
                 builder: (context) {
                   final Duration? toStart = product.timeToStart;
-                  // the start's countdown first; the end's once it has started
-                  final Duration? toEnd = toStart == null
-                      ? product.timeToEnd
-                      : null;
+                  final Duration? toEnd = product.endCountdown;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +83,8 @@ class MainProductGridCard extends StatelessWidget {
                                 product: product,
                                 alignment: CrossAxisAlignment.start,
                               ),
-                              if (product.hasTopupUnlock) ...[
+                              if (product.hasTopupUnlock &&
+                                  toStart == null) ...[
                                 10.heightSpace,
                                 MainProductTopupUnlock(
                                   product: product,
@@ -99,6 +97,10 @@ class MainProductGridCard extends StatelessWidget {
                                 MainProductEndsIn(left: toEnd, dense: true),
                                 6.heightSpace,
                               ],
+                              MainProductDrawLimit(
+                                product: product,
+                                dense: true,
+                              ),
                               MainProductDrawButtons(
                                 product: product,
                                 onDraw: onDraw,
@@ -109,7 +111,7 @@ class MainProductGridCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (toStart != null)
+                      if (toStart != null && !product.isSoldOut)
                         MainProductStartsIn(left: toStart, dense: true),
                     ],
                   );

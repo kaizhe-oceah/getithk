@@ -2,7 +2,7 @@ name: getithk
 description: "GetItHK app."
 publish_to: "none"
 
-version: 1.0.6+12
+version: 1.0.7+12
 
 environment:
   sdk: ^3.11.1

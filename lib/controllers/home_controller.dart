@@ -23,6 +23,10 @@ class HomeController extends ChangeNotifier {
   List<PageBannerModel> pageBanners = [];
   List<CategoryModel> categories = [];
 
+  /// Behind the products, already loaded; null shows the plain colour.
+  ImageProvider? productsBackground;
+  String? _productsBackgroundUrl;
+
   final ValueNotifier<int> bannerIndex = ValueNotifier(0);
 
   int categoryIndex = 0;
@@ -60,6 +64,7 @@ class HomeController extends ChangeNotifier {
   late final Future<void> ready;
 
   late final StreamSubscription<Map<String, dynamic>> _liveUpdates;
+  late final StreamSubscription<int> _draws;
 
   /// live.{id}.product-remaining, for each product of the category on show.
   final Map<int, StreamSubscription<Map<String, dynamic>>> _remainingUpdates =
@@ -74,6 +79,7 @@ class HomeController extends ChangeNotifier {
   HomeController() {
     sort.addListener(onSortChanged);
     _liveUpdates = SocketService.mainProductUpdates.listen(_onLiveUpdate);
+    _draws = DrawHelper.drawn.listen(_refetchProduct);
     ready = setInit();
   }
 
@@ -151,9 +157,10 @@ class HomeController extends ChangeNotifier {
     if (restocked) _refetchProduct(id);
   }
 
-  /// Back in stock: [id] fetched again for the player's own values, which
-  /// the public update can't carry.
+  /// Drawn, or back in stock: [id] fetched again for the player's own values,
+  /// which the public update can't carry.
   Future<void> _refetchProduct(int id) async {
+    if (!_allProducts.any((product) => product.id == id)) return;
     if (!_refetching.add(id)) return;
 
     await ApiService.api.getSubProductListing(
@@ -263,6 +270,9 @@ class HomeController extends ChangeNotifier {
     _cachedProducts.clear();
     final int load = ++_productsLoad;
 
+    // a big image: the page doesn't wait for it
+    getProductsBackground().ignore();
+
     await Future.wait([
       getBanners(),
       getPageBanners(),
@@ -303,6 +313,39 @@ class HomeController extends ChangeNotifier {
             .toList();
       },
     );
+  }
+
+  Future<void> getProductsBackground() async {
+    await ApiService.api.getHomepageBackground(
+      onSuccess: (response) {
+        final dynamic data = response.data;
+        final dynamic url = data is Map ? data['homepage_bg_image'] : null;
+        _loadProductsBackground('${url ?? ''}'.trim()).ignore();
+      },
+    );
+  }
+
+  Future<void> _loadProductsBackground(String url) async {
+    if (url == _productsBackgroundUrl) return;
+
+    ImageProvider? image;
+    if (isNetworkUrl(url)) {
+      final BuildContext context = NavigationService.context;
+      image = AppImage.networkProvider(
+        url,
+        cacheWidth:
+            (MediaQuery.sizeOf(context).width *
+                    MediaQuery.devicePixelRatioOf(context))
+                .round(),
+      );
+      bool failed = false;
+      await precacheImage(image, context, onError: (_, _) => failed = true);
+      if (failed) return;
+    }
+
+    _productsBackgroundUrl = url;
+    productsBackground = image;
+    update();
   }
 
   Future<void> getCategories() async {
@@ -438,6 +481,7 @@ class HomeController extends ChangeNotifier {
     _isDisposed = true;
     _endTimer?.cancel();
     _liveUpdates.cancel();
+    _draws.cancel();
     for (final subscription in _remainingUpdates.values) {
       subscription.cancel();
     }

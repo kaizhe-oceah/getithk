@@ -216,17 +216,12 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _products(BuildContext context, HomeController controller) {
-    final double width = MediaQuery.sizeOf(context).width;
+    final ImageProvider? background = controller.productsBackground;
 
     return _FixedBackgroundSliver(
-      image: DecorationImage(
-        image: ResizeImage.resizeIfNeeded(
-          _cacheWidth(context, width),
-          null,
-          AssetImage(AppAssets.homeBackground),
-        ),
-        fit: BoxFit.fill,
-      ),
+      image: background == null
+          ? null
+          : DecorationImage(image: background, fit: BoxFit.cover),
       imageAspectRatio: HomePage._backgroundAspectRatio,
       color: HomePage._productsBackgroundColor,
       sliver: SliverMainAxisGroup(
@@ -1055,7 +1050,7 @@ class _HomePageState extends State<HomePage>
 }
 
 class _FixedBackgroundSliver extends SingleChildRenderObjectWidget {
-  final DecorationImage image;
+  final DecorationImage? image;
   final double imageAspectRatio;
   final Color color;
 
@@ -1090,7 +1085,7 @@ class _FixedBackgroundSliver extends SingleChildRenderObjectWidget {
 
 class _RenderFixedBackgroundSliver extends RenderProxySliver {
   _RenderFixedBackgroundSliver({
-    required DecorationImage image,
+    required DecorationImage? image,
     required double imageAspectRatio,
     required Color color,
     required ImageConfiguration configuration,
@@ -1099,8 +1094,8 @@ class _RenderFixedBackgroundSliver extends RenderProxySliver {
        _color = color,
        _configuration = configuration;
 
-  DecorationImage _image;
-  set image(DecorationImage value) {
+  DecorationImage? _image;
+  set image(DecorationImage? value) {
     if (value == _image) return;
     _image = value;
     _imagePainter?.dispose();
@@ -1158,7 +1153,7 @@ class _RenderFixedBackgroundSliver extends RenderProxySliver {
       ..save()
       ..clipRect(area)
       ..drawRect(area, Paint()..color = _color);
-    (_imagePainter ??= _image.createPainter(markNeedsPaint)).paint(
+    (_imagePainter ??= _image?.createPainter(markNeedsPaint))?.paint(
       canvas,
       imageRect,
       null,

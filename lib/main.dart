@@ -139,7 +139,7 @@ class MyApp extends StatelessWidget {
             localizationsDelegates: context.localizationDelegates,
             supportedLocales: context.supportedLocales,
             locale: context.locale,
-            title: "GetItHK",
+            title: "GETiT",
             builder: (context, widget) {
               widget = EasyLoading.init()(context, widget);
               widget = botToastBuilder(context, widget);

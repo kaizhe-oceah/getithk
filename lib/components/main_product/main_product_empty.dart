@@ -9,10 +9,14 @@ class MainProductEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool filtered = onClearFilter != null;
-    const Color white = AppColors.whiteColor;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 32).r,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32).r,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceColor,
+        borderRadius: BorderRadius.circular(16).r,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -22,7 +26,6 @@ class MainProductEmpty extends StatelessWidget {
             ),
             fontSize: kFont16,
             fontWeight: FontWeight.w700,
-            color: white,
             textAlign: TextAlign.center,
           ),
           6.heightSpace,
@@ -33,7 +36,6 @@ class MainProductEmpty extends StatelessWidget {
                   : AppStrings.noProductsHint,
             ),
             fontSize: kFont13,
-            color: white,
             textAlign: TextAlign.center,
           ),
         ],

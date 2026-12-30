@@ -5,67 +5,60 @@ import 'dart:math' as math;
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 
 // Project imports:
-import '../components/copyright_footer.dart';
 import '../components/default/bottom_nav_bar_widget.dart';
 import '../controllers/login_controller.dart';
 import '../controllers/register_controller.dart';
+import '../controllers/reset_password_controller.dart';
 import '../imports.dart';
-import 'login_android_page.dart';
 import 'tnc_page.dart';
 
-/// Log in and sign up; Android has its own design.
-class LoginPage extends StatelessWidget {
+/// 登入 and 註冊 tabs, each a list of ways in, then the picked one's form.
+class LoginPage extends StatefulWidget {
   final bool isRegister;
-
   final bool isTab;
 
   const LoginPage({this.isRegister = false, this.isTab = false, super.key});
 
   @override
-  Widget build(BuildContext context) => isAndroid()
-      ? LoginAndroidPage(isRegister: isRegister, isTab: isTab)
-      : _DefaultLoginPage(isRegister: isRegister, isTab: isTab);
+  State<LoginPage> createState() => _LoginPageState();
 }
 
-class _DefaultLoginPage extends StatefulWidget {
-  final bool isRegister;
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin {
+  static const String _emailHint = 'example@getithk.com';
+  static const String _phoneHint = '91234567';
+  static const int _minPasswordLength = ResetPasswordController.minLength;
+  static const double _fieldRadius = 12;
 
-  final bool isTab;
+  /// One instance: the phone field resets whenever it gets a new one.
+  static final PhoneNumber _initialPhoneNumber = PhoneNumber(
+    isoCode: 'HK',
+    dialCode: '+852',
+  );
 
-  const _DefaultLoginPage({required this.isRegister, required this.isTab});
+  late final TabController _tabController = TabController(
+    length: 2,
+    initialIndex: widget.isRegister ? 1 : 0,
+    vsync: this,
+  )..addListener(unfocusKeyboard);
 
-  @override
-  State<_DefaultLoginPage> createState() => _DefaultLoginPageState();
-}
-
-class _DefaultLoginPageState extends State<_DefaultLoginPage> {
-  static const Duration _switchDuration = Duration(milliseconds: 250);
-
-  late bool _isRegister = widget.isRegister;
+  /// Whether each tab is on its form, past the list of ways in.
+  bool _loginFormOpen = false;
+  bool _registerFormOpen = false;
 
   late final TapGestureRecognizer _termsRecognizer = TapGestureRecognizer()
     ..onTap = () => TncPage.open(context, TncType.terms);
   late final TapGestureRecognizer _privacyRecognizer = TapGestureRecognizer()
     ..onTap = () => TncPage.open(context, TncType.privacy);
 
+  double get _fieldHeight => math.max(kMinInteractiveDimension, 48.r);
+
   @override
   void dispose() {
+    _tabController.dispose();
     _termsRecognizer.dispose();
     _privacyRecognizer.dispose();
     super.dispose();
-  }
-
-  void _fillTestAccount(BuildContext context) {
-    final LoginController login = context.read<LoginController>();
-
-    _setRegister(false);
-    login.onSelectMethod(LoginMethod.email);
-  }
-
-  void _setRegister(bool value) {
-    if (_isRegister == value) return;
-    unfocusKeyboard();
-    setState(() => _isRegister = value);
   }
 
   void _onBack() {
@@ -78,10 +71,43 @@ class _DefaultLoginPageState extends State<_DefaultLoginPage> {
     AppNavigator.pushReplacementNamed(context, RouteName.mainPage);
   }
 
+  void _openLogin(LoginController controller, LoginMethod method) {
+    controller.onSelectMethod(method);
+    setState(() => _loginFormOpen = true);
+  }
+
+  void _closeLogin(LoginController controller) {
+    unfocusKeyboard();
+    controller.passwordController.clear();
+    setState(() => _loginFormOpen = false);
+  }
+
+  void _openRegister(RegisterController controller, ContactType type) {
+    controller.onSelectType(type);
+    setState(() => _registerFormOpen = true);
+  }
+
+  void _closeRegister(RegisterController controller) {
+    unfocusKeyboard();
+    controller.passwordController.clear();
+    controller.confirmPasswordController.clear();
+    controller.otpController.clear();
+    setState(() => _registerFormOpen = false);
+  }
+
+  // as long as the hint asks for; the shared one takes 6
+  String? _newPasswordValidator(RegisterController controller, String? value) {
+    final int length = value?.length ?? 0;
+    return length > 0 && length < _minPasswordLength
+        ? context.tr(
+            AppStrings.passwordMinimumLength,
+            args: ['$_minPasswordLength'],
+          )
+        : controller.passwordValidator(value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final Color headerColor = context.color.primary;
-
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => LoginController()),
@@ -89,26 +115,49 @@ class _DefaultLoginPageState extends State<_DefaultLoginPage> {
       ],
       child: AppScaffold.basic(
         backgroundColor: AppColors.backgroundColor,
-        forceOverlayStyle: AppColors.headerOverlayStyle,
-        child: Stack(
+        forceOverlayStyle: AppColors.pageOverlayStyle,
+        headerWidgets: [
+          AppBarWidget(
+            backgroundColor: AppColors.backgroundColor,
+            isDivider: false,
+            leading: widget.isTab ? null : AppBarBackButton(onTap: _onBack),
+            title: AppLogo(height: 34.r),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: ColoredBox(
-                color: headerColor,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [_header(), _sheet()],
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20).r,
+              child: _tabs(),
             ),
-            // keeps the status bar coloured once the sheet scrolls up
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: MediaQuery.paddingOf(context).top,
-              child: ColoredBox(color: headerColor),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _tabPage(
+                    Consumer<LoginController>(
+                      builder: (context, controller, _) => _loginFormOpen
+                          ? _loginForm(controller)
+                          : _loginOptions(controller),
+                    ),
+                  ),
+                  _tabPage(
+                    Consumer<RegisterController>(
+                      builder: (context, controller, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _registerFormOpen
+                              ? _registerForm(controller)
+                              : _registerOptions(controller),
+                          16.heightSpace,
+                          _registerAgreement(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -116,322 +165,501 @@ class _DefaultLoginPageState extends State<_DefaultLoginPage> {
     );
   }
 
-  Widget _header() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20.r,
-        MediaQuery.paddingOf(context).top + (widget.isTab ? 24.r : 8.r),
-        20.r,
-        36.r,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _tabs() {
+    final List<String> titles = [
+      context.tr(AppStrings.login),
+      context.tr(AppStrings.register),
+    ];
+    final Animation<double> animation = _tabController.animation!;
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) => Column(
         children: [
-          if (!widget.isTab) ...[_backButton(), 24.heightSpace],
-          // debug builds: a double tap fills in the test account
-          Builder(
-            builder: (context) => GestureDetector(
-              onDoubleTap: kDebugMode ? () => _fillTestAccount(context) : null,
-              child: AnimatedSwitcher(
-                duration: _switchDuration,
-                layoutBuilder: _topLeftLayout,
-                child: Column(
-                  key: ValueKey(_isRegister),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppText(
-                      context.tr(
-                        _isRegister
-                            ? AppStrings.registerTitle
-                            : AppStrings.loginTitle,
-                      ),
-                      fontSize: kFont26,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.whiteColor,
-                    ),
-                    6.heightSpace,
-                    AppText(
-                      context.tr(
-                        _isRegister
-                            ? AppStrings.registerSubtitle
-                            : AppStrings.loginSubtitle,
-                      ),
-                      fontSize: kFont14,
-                      color: AppColors.whiteColor.wOpacity(0.75),
-                    ),
-                  ],
+          Row(
+            children: [
+              for (int i = 0; i < titles.length; i++)
+                _tab(
+                  titles[i],
+                  index: i,
+                  selected: 1 - (animation.value - i).abs().clamp(0.0, 1.0),
                 ),
-              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment(
+              -1 + 2 * animation.value / (titles.length - 1),
+              0,
+            ),
+            child: FractionallySizedBox(
+              widthFactor: 1 / titles.length,
+              child: Container(height: 2, color: context.color.primary),
             ),
           ),
+          Container(height: 1, color: AppColors.loginDividerColor),
         ],
       ),
     );
   }
 
-  Widget _backButton() {
-    return InkWellWrapper(
-      onTap: _onBack,
-      child: Container(
-        width: 40.r,
-        height: 40.r,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.whiteColor.wOpacity(0.15),
-          border: Border.all(color: AppColors.whiteColor.wOpacity(0.2)),
-        ),
-        child: Icon(
-          Iconsax.arrow_left_copy,
-          size: 20.r,
-          color: AppColors.whiteColor,
+  Widget _tab(String title, {required int index, required double selected}) {
+    return Expanded(
+      child: InkWellWrapper(
+        onTap: () => _tabController.animateTo(index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14).r,
+          child: AppText(
+            title,
+            fontSize: kFont16,
+            fontWeight: FontWeight.w600,
+            color: Color.lerp(
+              AppColors.loginHintColor,
+              context.color.primary,
+              selected,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );
   }
 
-  Widget _sheet() {
+  Widget _tabPage(Widget child) {
     final double bottomInset = widget.isTab
         ? BottomNavigationWidget.contentBottomInset(context)
         : 16.r + MediaQuery.paddingOf(context).bottom;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(20.r, 28.r, 20.r, bottomInset),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20.r, 24.r, 20.r, bottomInset),
+      child: child,
+    );
+  }
+
+  Widget _loginOptions(LoginController controller) {
+    return _options(
+      emailText: context.tr(AppStrings.loginWithEmail),
+      phoneText: context.tr(AppStrings.loginWithPhone),
+      providerTextKey: AppStrings.loginWithProvider,
+      onEmail: () => _openLogin(controller, LoginMethod.email),
+      onPhone: () => _openLogin(controller, LoginMethod.phone),
+      onSocial: controller.onSocialLogin,
+    );
+  }
+
+  Widget _registerOptions(RegisterController controller) {
+    return _options(
+      emailText: context.tr(AppStrings.registerWithEmail),
+      phoneText: context.tr(AppStrings.registerWithPhone),
+      providerTextKey: AppStrings.registerWithProvider,
+      onEmail: () => _openRegister(controller, ContactType.email),
+      onPhone: () => _openRegister(controller, ContactType.phone),
+      onSocial: controller.onSocialRegister,
+    );
+  }
+
+  Widget _options({
+    required String emailText,
+    required String phoneText,
+    required String providerTextKey,
+    required VoidCallback onEmail,
+    required VoidCallback onPhone,
+    required ValueChanged<SocialProvider> onSocial,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _optionButton(
+          icon: Icon(Icons.mail, size: 22.r, color: AppColors.whiteColor),
+          text: emailText,
+          onTap: onEmail,
+        ),
+        12.heightSpace,
+        _optionButton(
+          icon: Icon(Icons.call, size: 22.r, color: AppColors.whiteColor),
+          text: phoneText,
+          onTap: onPhone,
+        ),
+        12.heightSpace,
+        _optionButton(
+          icon: AppImage(name: AppAssets.icGoogle, width: 20.r, height: 20.r),
+          text: context.tr(
+            providerTextKey,
+            args: [SocialProvider.google.label],
+          ),
+          buttonColor: AppColors.loginFieldColor,
+          textColor: AppColors.loginTextColor,
+          onTap: () => onSocial(SocialProvider.google),
+        ),
+        if (isIOS()) ...[
+          12.heightSpace,
+          _optionButton(
+            icon: AppImage(
+              name: AppAssets.icApple,
+              width: 20.r,
+              height: 20.r,
+              color: AppColors.whiteColor,
+            ),
+            text: context.tr(
+              providerTextKey,
+              args: [SocialProvider.apple.label],
+            ),
+            buttonColor: AppColors.blackColor,
+            onTap: () => onSocial(SocialProvider.apple),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _optionButton({
+    required Widget icon,
+    required String text,
+    Color? buttonColor,
+    Color textColor = AppColors.whiteColor,
+    required VoidCallback onTap,
+  }) {
+    return AppButtonWidget(
+      buttonColor: buttonColor,
+      radius: 16,
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      builder: SizedBox(
+        height: 52.r,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 18.r,
+              width: 22.r,
+              child: Center(child: icon),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48).r,
+              child: AppText(
+                text,
+                fontSize: kFont14,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+                textAlign: TextAlign.center,
+                isOverflow: true,
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _backToOptions(VoidCallback onTap) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWellWrapper(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 4, 8, 4).r,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.arrow_back,
+                size: 16.r,
+                color: AppColors.loginLinkColor,
+              ),
+              4.widthSpace,
+              AppText(
+                context.tr(AppStrings.backToOptions),
+                fontSize: kFont14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.loginLinkColor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _loginForm(LoginController controller) {
+    return Form(
+      key: controller.formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnimatedSize(
-            duration: _switchDuration,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: _switchDuration,
-              layoutBuilder: _topLeftLayout,
-              child: _isRegister
-                  ? Consumer<RegisterController>(
-                      key: const ValueKey('register'),
-                      builder: (context, controller, _) =>
-                          _registerForm(controller),
-                    )
-                  : Consumer<LoginController>(
-                      key: const ValueKey('login'),
-                      builder: (context, controller, _) =>
-                          _loginForm(controller),
-                    ),
+          _backToOptions(() => _closeLogin(controller)),
+          12.heightSpace,
+
+          if (controller.method == LoginMethod.email)
+            _textField(
+              key: const ValueKey('email'),
+              controller: controller.emailController,
+              validator: StringValidator.emailValidator,
+              textInputType: TextInputType.emailAddress,
+              labelText: context.tr(AppStrings.email),
+              hintText: _emailHint,
+            )
+          else
+            _phoneField(
+              key: const ValueKey('phone'),
+              controller: controller.phoneController,
+              onChanged: controller.onPhoneChanged,
             ),
+          18.heightSpace,
+
+          _textField(
+            controller: controller.passwordController,
+            validator: StringValidator.passwordValidator,
+            obscureText: true,
+            labelText: context.tr(AppStrings.password),
+            hintText: _passwordHint,
           ),
-          24.heightSpace,
-          const CopyrightFooter(),
-        ],
-      ),
-    );
-  }
-
-  static Widget _topLeftLayout(Widget? current, List<Widget> previous) {
-    return Stack(
-      alignment: Alignment.topLeft,
-      children: [...previous, ?current],
-    );
-  }
-
-  Widget _methodSwitch({
-    required bool isEmail,
-    required ValueChanged<bool> onChanged,
-  }) {
-    final Color primary = context.color.primary;
-    final List<(IconData, String)> options = [
-      (Iconsax.sms, context.tr(AppStrings.email)),
-      (Iconsax.call, context.tr(AppStrings.phoneNumber)),
-    ];
-
-    return Container(
-      height: 48.r,
-      decoration: BoxDecoration(
-        color: AppColors.loginFieldColor,
-        borderRadius: BorderRadius.circular(14).r,
-      ),
-      child: Stack(
-        children: [
-          AnimatedAlign(
-            alignment: isEmail ? Alignment.centerLeft : Alignment.centerRight,
-            duration: _switchDuration,
-            curve: Curves.easeOutCubic,
-            child: FractionallySizedBox(
-              widthFactor: 0.5,
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceColor,
-                  borderRadius: BorderRadius.circular(14).r,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.blackColor.wOpacity(0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+          6.heightSpace,
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWellWrapper(
+              onTap: () => ToastHelper.showToast(
+                context.tr(AppStrings.passwordResetUnavailable),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6).r,
+                child: AppText(
+                  context.tr(AppStrings.forgotPassword),
+                  fontSize: kFont12,
+                  color: AppColors.loginLinkColor,
                 ),
               ),
             ),
           ),
-          Row(
-            children: [
-              for (int i = 0; i < options.length; i++)
-                Expanded(
-                  child: InkWellWrapper(
-                    onTap: () => onChanged(i == 0),
-                    child: Center(
-                      child: _methodLabel(
-                        options[i],
-                        color: (i == 0) == isEmail
-                            ? primary
-                            : AppColors.loginHintColor,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          16.heightSpace,
+
+          _submitButton(context.tr(AppStrings.login), controller.onLogin),
         ],
       ),
     );
   }
 
-  Widget _methodLabel((IconData, String) option, {required Color color}) {
-    final (IconData icon, String text) = option;
+  Widget _registerForm(RegisterController controller) {
+    final bool isEmail = controller.type == ContactType.email;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18.r, color: color),
-        6.widthSpace,
-        Flexible(
-          child: AppText(
-            text,
-            fontSize: kFont13,
-            fontWeight: FontWeight.w600,
-            color: color,
-            isOverflow: true,
+    return Form(
+      key: controller.formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _backToOptions(() => _closeRegister(controller)),
+          12.heightSpace,
+
+          if (isEmail)
+            _textField(
+              key: const ValueKey('register_email'),
+              controller: controller.emailController,
+              validator: StringValidator.registerEmailValidator,
+              textInputType: TextInputType.emailAddress,
+              labelText: context.tr(AppStrings.email),
+              hintText: _emailHint,
+            )
+          else
+            _phoneField(
+              key: const ValueKey('register_phone'),
+              controller: controller.phoneController,
+              onChanged: controller.onPhoneChanged,
+              onChecking: controller.onPhoneChecking,
+            ),
+          18.heightSpace,
+
+          _textField(
+            controller: controller.passwordController,
+            validator: (value) => _newPasswordValidator(controller, value),
+            obscureText: true,
+            labelText: context.tr(AppStrings.password),
+            hintText: _passwordHint,
           ),
-        ),
-      ],
+          18.heightSpace,
+
+          _textField(
+            controller: controller.confirmPasswordController,
+            validator: controller.confirmPasswordValidator,
+            obscureText: true,
+            labelText: context.tr(AppStrings.confirmPassword),
+            hintText: context.tr(AppStrings.reEnterPassword),
+          ),
+          18.heightSpace,
+
+          _otpField(controller, isEmail: isEmail),
+          18.heightSpace,
+
+          _textField(
+            controller: controller.referralCodeController,
+            validator: (_) => null, // optional
+            labelText: context.tr(AppStrings.referralCodeLabel),
+            hintText: context.tr(AppStrings.referralCodeHint),
+          ),
+          24.heightSpace,
+
+          _submitButton(context.tr(AppStrings.signUp), controller.onRegister),
+        ],
+      ),
     );
   }
+
+  String get _passwordHint =>
+      context.tr(AppStrings.passwordHint, args: ['$_minPasswordLength']);
 
   Widget _submitButton(String text, VoidCallback onTap) {
     return AppButtonWidget(
       text: text,
-      radius: 14,
-      textSize: kFont15,
+      radius: 28,
+      textSize: kFont16,
       textColor: AppColors.whiteColor,
-      padding: const EdgeInsets.symmetric(vertical: 14).r,
+      padding: const EdgeInsets.symmetric(vertical: 15).r,
       onTap: onTap,
     );
   }
 
-  Widget _socialSection(void Function(SocialProvider provider) onSocial) {
-    // Facebook and Apple hidden for now, on staging and live
-    final List<SocialProvider> providers = [
-      // SocialProvider.facebook,
-      // SocialProvider.google,
-      // SocialProvider.apple,
-    ];
+  Widget _textField({
+    Key? key,
+    required TextEditingController controller,
+    required String? Function(String?) validator,
+    String? labelText,
+    required String hintText,
+    TextInputType textInputType = TextInputType.text,
+    List<TextInputFormatter>? textInputFormatter,
+    bool obscureText = false,
+  }) {
+    return AppTextFormField(
+      key: key,
+      controller: controller,
+      validator: validator,
+      textInputType: textInputType,
+      textInputFormatter: textInputFormatter,
+      obscureText: obscureText ? true : null,
+      obscureTextDisabledColor: AppColors.loginHintColor,
+      errorTextSize: kFont12,
+      radius: _fieldRadius,
+      labelText: labelText,
+      labelTextSize: kFont14,
+      labelColor: AppColors.loginTextColor,
+      textColor: AppColors.loginTextColor,
+      textSize: kFont14,
+      hintText: hintText,
+      hintTextColor: AppColors.loginHintColor,
+      borderColor: AppColors.loginDividerColor,
+      prefixIcon: SizedBox(width: 16.r, height: _fieldHeight),
+    );
+  }
 
+  Widget _phoneField({
+    Key? key,
+    required TextEditingController controller,
+    required ValueChanged<PhoneNumber> onChanged,
+    ValueChanged<bool>? onChecking,
+  }) {
+    return AppPhoneFormField(
+      key: key,
+      controller: controller,
+      initPhoneNumber: _initialPhoneNumber,
+      onChanged: onChanged,
+      onChecking: onChecking ?? (_) {},
+      separateCountry: true,
+      height: _fieldHeight,
+      radius: _fieldRadius,
+      errorTextSize: kFont12,
+      labelText: context.tr(AppStrings.phoneNumber),
+      labelTextSize: kFont14,
+      labelColor: AppColors.loginTextColor,
+      textColor: AppColors.loginTextColor,
+      textSize: kFont14,
+      hintText: _phoneHint,
+      hintTextColor: AppColors.loginHintColor,
+      borderColor: AppColors.loginDividerColor,
+    );
+  }
+
+  Widget _otpField(RegisterController controller, {required bool isEmail}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 24.heightSpace,
-        // Row(
-        //   children: [
-        //     Expanded(child: Divider(color: AppColors.loginDividerColor)),
-        //     Padding(
-        //       padding: const EdgeInsets.symmetric(horizontal: 12).r,
-        //       child: AppText(
-        //         context.tr(AppStrings.orContinueWith),
-        //         fontSize: kFont12,
-        //         color: AppColors.loginHintColor,
-        //       ),
-        //     ),
-        //     // Expanded(child: Divider(color: AppColors.loginDividerColor)),
-        //   ],
-        // ),
-        // 16.heightSpace,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 5).r,
+          child: AppText(
+            context.tr(AppStrings.otp),
+            fontSize: kFont14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.loginTextColor,
+          ),
+        ),
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (int i = 0; i < providers.length; i++) ...[
-              if (i > 0) 12.widthSpace,
-              _socialButton(providers[i], onTap: () => onSocial(providers[i])),
-            ],
+            Expanded(
+              child: _textField(
+                controller: controller.otpController,
+                validator: StringValidator.otpValidator,
+                textInputType: TextInputType.number,
+                textInputFormatter: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                hintText: context.tr(AppStrings.otpHint),
+              ),
+            ),
+            8.widthSpace,
+            SizedBox(
+              height: _fieldHeight,
+              child: _otpButton(controller, isEmail: isEmail),
+            ),
           ],
         ),
+        if (isEmail) ...[
+          6.heightSpace,
+          AppText(
+            context.tr(AppStrings.otpEmailNote),
+            fontSize: kFont12,
+            color: AppColors.loginLinkColor,
+          ),
+        ],
       ],
     );
   }
 
-  Widget _socialButton(SocialProvider provider, {required VoidCallback onTap}) {
-    final (String icon, Color? tint) = switch (provider) {
-      SocialProvider.facebook => (
-        AppAssets.icFacebook,
-        AppColors.facebookColor,
-      ),
-      SocialProvider.google => (AppAssets.icGoogle, null),
-      SocialProvider.apple => (AppAssets.icApple, AppColors.textColor),
-    };
+  /// 獲取驗證碼, then a countdown after a send, then 重新傳送. Only tappable
+  /// when the email / phone is valid and not cooling down.
+  Widget _otpButton(RegisterController controller, {required bool isEmail}) {
+    final TextEditingController target = isEmail
+        ? controller.emailController
+        : controller.phoneController;
 
-    // icon only, so the name is kept for screen readers
-    return Semantics(
-      label: provider.label,
-      button: true,
-      child: AppButtonWidget(
-        buttonColor: AppColors.surfaceColor,
-        borderColor: AppColors.loginDividerColor,
-        radius: 14,
-        padding: EdgeInsets.zero,
-        width: 64.r,
-        onTap: onTap,
-        builder: SizedBox(
-          height: 48.r,
-          child: Center(
-            child: AppImage(name: icon, width: 22.r, height: 22.r, color: tint),
-          ),
-        ),
-      ),
-    );
-  }
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        target,
+        controller.otpCooldown,
+        controller.phoneValid,
+      ]),
+      builder: (context, _) {
+        final int seconds = controller.otpCooldown.value;
+        final bool canSend =
+            seconds == 0 && controller.canSendOtpTo(target.text);
 
-  Widget _switchPrompt({
-    required String question,
-    required String action,
-    required VoidCallback onTap,
-  }) {
-    return Center(
-      child: InkWellWrapper(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8).r,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppText(
-                question,
-                fontSize: kFont13,
-                color: AppColors.loginHintColor,
-              ),
-              4.widthSpace,
-              AppText(
-                action,
-                fontSize: kFont13,
-                fontWeight: FontWeight.w700,
-                color: context.color.primary,
-              ),
-            ],
+        return ConstrainedBox(
+          // fixed minimum so the OTP field doesn't shift as the label changes
+          constraints: BoxConstraints(minWidth: 96.r),
+          child: AppButtonWidget(
+            text: seconds > 0
+                ? '${seconds}s'
+                : context.tr(
+                    controller.otpSent
+                        ? AppStrings.resendOtp
+                        : AppStrings.getOtp,
+                  ),
+            isMinWidth: true,
+            radius: _fieldRadius,
+            textSize: kFont13,
+            textColor: AppColors.whiteColor,
+            disabledColor: context.color.primary.wOpacity(0.5),
+            padding: const EdgeInsets.symmetric(horizontal: 12).r,
+            onTap: canSend ? controller.onSendOtp : null,
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -474,326 +702,6 @@ class _DefaultLoginPageState extends State<_DefaultLoginPage> {
         ],
       ),
       textAlign: TextAlign.center,
-    );
-  }
-
-  Widget _loginForm(LoginController controller) {
-    final bool isEmail = controller.method == LoginMethod.email;
-
-    return Form(
-      key: controller.formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _methodSwitch(
-            isEmail: isEmail,
-            onChanged: (email) => controller.onSelectMethod(
-              email ? LoginMethod.email : LoginMethod.phone,
-            ),
-          ),
-          20.heightSpace,
-
-          if (isEmail)
-            _textField(
-              key: const ValueKey('email'),
-              controller: controller.emailController,
-              validator: StringValidator.emailValidator,
-              textInputType: TextInputType.emailAddress,
-              labelText: context.tr(AppStrings.email),
-              hintText: context.tr(AppStrings.enterEmail),
-              icon: Iconsax.sms_copy,
-            )
-          else
-            _phoneField(
-              key: const ValueKey('phone'),
-              controller: controller.phoneController,
-              initialPhoneNumber: controller.initialPhoneNumber,
-              onChanged: controller.onPhoneChanged,
-            ),
-          16.heightSpace,
-
-          _textField(
-            controller: controller.passwordController,
-            validator: StringValidator.passwordValidator,
-            obscureText: true,
-            labelText: context.tr(AppStrings.password),
-            hintText: context.tr(AppStrings.enterPassword),
-            icon: Iconsax.lock_copy,
-            labelSuffixChild: TextButton(
-              onPressed: () => ToastHelper.showToast(
-                context.tr(AppStrings.passwordResetUnavailable),
-              ),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: AppText(
-                context.tr(AppStrings.forgotPassword),
-                fontSize: kFont12,
-                color: AppColors.loginHintColor,
-              ),
-            ),
-          ),
-          24.heightSpace,
-
-          _submitButton(context.tr(AppStrings.login), controller.onLogin),
-          _socialSection(controller.onSocialLogin),
-          20.heightSpace,
-
-          _switchPrompt(
-            question: context.tr(AppStrings.noAccount),
-            action: context.tr(AppStrings.register),
-            onTap: () => _setRegister(true),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _registerForm(RegisterController controller) {
-    final bool isEmail = controller.type == ContactType.email;
-
-    return Form(
-      key: controller.formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _methodSwitch(
-            isEmail: isEmail,
-            onChanged: (email) => controller.onSelectType(
-              email ? ContactType.email : ContactType.phone,
-            ),
-          ),
-          20.heightSpace,
-
-          if (isEmail)
-            _textField(
-              key: const ValueKey('register_email'),
-              controller: controller.emailController,
-              validator: StringValidator.registerEmailValidator,
-              textInputType: TextInputType.emailAddress,
-              reserveErrorSpace: true,
-              labelText: context.tr(AppStrings.email),
-              hintText: context.tr(AppStrings.enterEmail),
-              icon: Iconsax.sms,
-            )
-          else
-            _phoneField(
-              key: const ValueKey('register_phone'),
-              controller: controller.phoneController,
-              initialPhoneNumber: controller.initialPhoneNumber,
-              onChanged: controller.onPhoneChanged,
-              onChecking: controller.onPhoneChecking,
-              reserveErrorSpace: true,
-            ),
-          _textField(
-            controller: controller.passwordController,
-            validator: controller.passwordValidator,
-            reserveErrorSpace: true,
-            obscureText: true,
-            labelText: context.tr(AppStrings.password),
-            hintText: context.tr(AppStrings.enterPassword),
-            icon: Iconsax.lock,
-          ),
-          _textField(
-            controller: controller.confirmPasswordController,
-            validator: controller.confirmPasswordValidator,
-            reserveErrorSpace: true,
-            obscureText: true,
-            labelText: context.tr(AppStrings.confirmPassword),
-            hintText: context.tr(AppStrings.confirmPassword),
-            icon: Iconsax.lock,
-          ),
-          _otpField(controller, isEmail: isEmail),
-          _textField(
-            controller: controller.referralCodeController,
-            validator: (_) => null, // optional
-            reserveErrorSpace: true,
-            labelText: context.tr(AppStrings.referralCode),
-            hintText: context.tr(AppStrings.enterReferralCode),
-            icon: Iconsax.gift,
-          ),
-          8.heightSpace,
-
-          _submitButton(context.tr(AppStrings.signUp), controller.onRegister),
-          16.heightSpace,
-          _registerAgreement(),
-          _socialSection(controller.onSocialRegister),
-          20.heightSpace,
-
-          _switchPrompt(
-            question: context.tr(AppStrings.haveAccount),
-            action: context.tr(AppStrings.login),
-            onTap: () => _setRegister(false),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _textField({
-    Key? key,
-    required TextEditingController controller,
-    required String? Function(String?) validator,
-    String? labelText,
-    required String hintText,
-    required IconData icon,
-    TextInputType textInputType = TextInputType.text,
-    List<TextInputFormatter>? textInputFormatter,
-    bool obscureText = false,
-    bool reserveErrorSpace = false,
-    Widget? labelSuffixChild,
-  }) {
-    return AppTextFormField(
-      key: key,
-      controller: controller,
-      validator: validator,
-      textInputType: textInputType,
-      textInputFormatter: textInputFormatter,
-      obscureText: obscureText ? true : null,
-      obscureTextDisabledColor: AppColors.loginHintColor,
-      reserveErrorSpace: reserveErrorSpace,
-      errorMaxLines: 1,
-      errorTextSize: kFont12,
-
-      radius: 12,
-      labelFontWeight: FontWeight.w500,
-      labelText: labelText,
-      labelSuffixChild: labelSuffixChild,
-      labelColor: AppColors.loginTextColor,
-      textColor: AppColors.loginTextColor,
-      hintText: hintText,
-      hintTextColor: AppColors.loginHintColor,
-      borderColor: AppColors.greyLightColor,
-      prefixIcon: SizedBox(
-        height: _fieldHeight,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 16, right: 12).r,
-          child: Icon(icon, size: 18.r, color: AppColors.loginHintColor),
-        ),
-      ),
-    );
-  }
-
-  double get _fieldHeight => math.max(kMinInteractiveDimension, 48.r);
-
-  Widget _phoneField({
-    Key? key,
-    required TextEditingController controller,
-    required PhoneNumber initialPhoneNumber,
-    required ValueChanged<PhoneNumber> onChanged,
-    ValueChanged<bool>? onChecking,
-    bool reserveErrorSpace = false,
-  }) {
-    return AppPhoneFormField(
-      key: key,
-      controller: controller,
-      initPhoneNumber: initialPhoneNumber,
-      onChanged: onChanged,
-      onChecking: onChecking ?? (_) {},
-      height: _fieldHeight,
-      radius: 12,
-      reserveErrorSpace: reserveErrorSpace,
-      errorMaxLines: 1,
-      errorTextSize: kFont12,
-      labelText: context.tr(AppStrings.phoneNumber),
-      labelFontWeight: FontWeight.w500,
-      labelColor: AppColors.loginTextColor,
-      textColor: AppColors.loginTextColor,
-      hintText: context.tr(AppStrings.enterPhoneNumber),
-      hintTextColor: AppColors.loginHintColor,
-      borderColor: AppColors.greyLightColor,
-    );
-  }
-
-  Widget _fieldLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5).r,
-      child: AppText(
-        text,
-        fontWeight: FontWeight.w500,
-        color: AppColors.loginTextColor,
-        fontSize: kFont13,
-      ),
-    );
-  }
-
-  Widget _otpField(RegisterController controller, {required bool isEmail}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _fieldLabel(context.tr(AppStrings.otp)),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _textField(
-                controller: controller.otpController,
-                validator: StringValidator.otpValidator,
-                textInputType: TextInputType.number,
-                // digits only, at most 6 (also blocks pasting anything else)
-                textInputFormatter: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                reserveErrorSpace: true,
-                hintText: context.tr(AppStrings.enterOtp),
-                icon: Iconsax.shield_tick,
-              ),
-            ),
-            5.widthSpace,
-            SizedBox(
-              height: _fieldHeight,
-              child: _sendOtpButton(controller, isEmail: isEmail),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// "Send OTP" → grey countdown ("120s" … "1s") after a send → "Resend".
-  /// Only tappable when the email / phone is valid and not cooling down.
-  Widget _sendOtpButton(
-    RegisterController controller, {
-    required bool isEmail,
-  }) {
-    final TextEditingController target = isEmail
-        ? controller.emailController
-        : controller.phoneController;
-
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        target,
-        controller.otpCooldown,
-        controller.phoneValid,
-      ]),
-      builder: (context, _) {
-        final int seconds = controller.otpCooldown.value;
-        final bool canSend =
-            seconds == 0 && controller.canSendOtpTo(target.text);
-
-        return ConstrainedBox(
-          // fixed minimum so the OTP field doesn't shift as the label changes
-          constraints: BoxConstraints(minWidth: 96.r),
-          child: AppButtonWidget(
-            text: seconds > 0
-                ? "${seconds}s"
-                : context.tr(
-                    controller.otpSent
-                        ? AppStrings.resendOtp
-                        : AppStrings.sendOtp,
-                  ),
-            isMinWidth: true,
-            radius: 12,
-            textSize: kFont13,
-            textColor: AppColors.whiteColor,
-            padding: const EdgeInsets.symmetric(horizontal: 12).r,
-            onTap: canSend ? controller.onSendOtp : null,
-          ),
-        );
-      },
     );
   }
 }

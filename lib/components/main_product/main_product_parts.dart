@@ -8,7 +8,7 @@ import '../../imports.dart';
 import '../../models/main_product_model.dart';
 import 'main_product_trial_dialog.dart';
 
-String formatMainProductAmount(double value) =>
+String formatMainProductAmount(num value) =>
     NumberFormat('#,##0.##').format(value);
 
 // a card's main and secondary text, on white or on a dark card
@@ -198,7 +198,8 @@ class MainProductStock extends StatelessWidget {
                 TextSpan(
                   text: product.isQuantityUnknown
                       ? context.tr(AppStrings.quantityUnknown)
-                      : '${product.remainingDraws}/${product.totalDraws}',
+                      : '${formatMainProductAmount(product.remainingDraws)}'
+                            '/${formatMainProductAmount(product.totalDraws)}',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: _ink(context),
@@ -390,11 +391,13 @@ class _MainProductTopupUnlockState extends State<MainProductTopupUnlock>
                               label: context.tr(AppStrings.drawsAvailableNow),
                               times: product.availableDraws ?? 0,
                             ),
-                            8.widthSpace,
-                            _stat(
-                              label: context.tr(AppStrings.remainingUnlock),
-                              times: product.remainingUnlockedDraws,
-                            ),
+                            if (product.remainingUnlockedDraws != null) ...[
+                              8.widthSpace,
+                              _stat(
+                                label: context.tr(AppStrings.remainingUnlock),
+                                times: product.remainingUnlockedDraws,
+                              ),
+                            ],
                             8.widthSpace,
                             _stat(
                               label: context.tr(AppStrings.chanceToGet),
@@ -801,6 +804,97 @@ class MainProductEndsIn extends StatelessWidget {
   }
 }
 
+/// 現正可抽：4次 | 每日限抽：5次, above the draw buttons while they can be used.
+class MainProductDrawLimit extends StatelessWidget {
+  final MainProductModel product;
+  final bool dense;
+
+  const MainProductDrawLimit({
+    required this.product,
+    this.dense = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isLoggedIn = context.watch<AppController>().user != null;
+    if (!product.hasDrawLimit ||
+        product.block(isLoggedIn: isLoggedIn) != null) {
+      return const SizedBox.shrink();
+    }
+
+    final bool dark = context.isDark;
+    final int? left = product.remainingEntries;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: dense ? 6 : 8).r,
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 6 : 10).r,
+      decoration: BoxDecoration(
+        color: context.color.primary.wOpacity(dark ? 0.16 : 0.08),
+        border: Border.all(
+          color: _brandRed(context).wOpacity(dark ? 0.45 : 0.2),
+        ),
+        borderRadius: BorderRadius.circular(dense ? 8 : 10).r,
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12.r,
+        runSpacing: 4.r,
+        children: [
+          _count(
+            context,
+            label: AppStrings.drawsAvailableNow,
+            times: left == null ? '—' : _times(context, left),
+            gradient: AppColors.drawsLeftGradientColor,
+          ),
+          _count(
+            context,
+            label: switch (product.maxEntriesReset) {
+              true => AppStrings.drawLimitDaily,
+              false => AppStrings.drawLimit,
+              null => AppStrings.drawLimitMax,
+            },
+            times: _times(context, product.maxEntries!),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _times(BuildContext context, int times) =>
+      context.tr(AppStrings.drawTimes, args: [formatMainProductAmount(times)]);
+
+  Widget _count(
+    BuildContext context, {
+    required String label,
+    required String times,
+    Gradient? gradient,
+  }) {
+    final double fontSize = dense ? kFont11 : kFont13;
+    final Widget value = AppText(
+      times,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: _ink(context),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppText(context.tr(label), fontSize: fontSize, color: _subtle(context)),
+        if (gradient == null)
+          value
+        else
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: gradient.createShader,
+            child: value,
+          ),
+      ],
+    );
+  }
+}
+
 /// 距離開始 HH : MM : SS, along a card's bottom edge till draws open.
 class MainProductStartsIn extends StatelessWidget {
   final Duration left;
@@ -913,28 +1007,25 @@ class MainProductDrawButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (product.isUpcoming) return _startingSoonButton(context);
-
-    if (!product.isAvailable || product.isSoldOut) {
-      return _button(
-        context,
-        context.tr(
-          product.isSoldOut ? AppStrings.soldOut : AppStrings.drawUnavailable,
-        ),
-      );
+    final bool isLoggedIn = context.watch<AppController>().user != null;
+    switch (product.block(isLoggedIn: isLoggedIn)) {
+      case MainProductBlock.soldOut:
+        return _button(context, context.tr(AppStrings.soldOut));
+      case MainProductBlock.upcoming:
+        return _startingSoonButton(context);
+      case MainProductBlock.unavailable:
+        return _button(context, context.tr(AppStrings.drawUnavailable));
+      case MainProductBlock.topup:
+        return _buyPointsButton(context);
+      case null:
+        break;
     }
 
-    // logged out: either opens the login page (the button checks); a top-up
-    // unlock product is drawn by topping up, so 購買點數
-    if (context.watch<AppController>().user == null) {
-      if (product.hasTopupUnlock) return _buyPointsButton(context);
+    // either opens the login page (the button checks)
+    if (!isLoggedIn) {
       return product.isTrialDraw
           ? _trialButtons(context)
           : _drawLotsButton(context);
-    }
-
-    if (product.hasTopupUnlock && (product.availableDraws ?? 0) <= 0) {
-      return _buyPointsButton(context);
     }
 
     return Row(
@@ -1040,12 +1131,7 @@ class MainProductDrawButtons extends StatelessWidget {
   }
 
   Widget _draw(BuildContext context, int count, Color color) {
-    final int limit =
-        product.hasTopupUnlock &&
-            (product.availableDraws ?? 0) < product.remainingDraws
-        ? product.availableDraws ?? 0
-        : product.remainingDraws;
-    final bool enabled = onDraw != null && count <= limit;
+    final bool enabled = onDraw != null && product.hasDrawsLeft(count);
 
     return _button(
       context,

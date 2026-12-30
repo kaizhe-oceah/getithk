@@ -76,6 +76,16 @@ DateTime? parseApiTime(dynamic v) {
 
 bool parseBool(dynamic v, [bool d = false]) => v is bool ? v : d;
 
+/// true / false or 1 / 0, as text or not; null if it's neither.
+bool? parseFlag(dynamic v) => switch ('$v') {
+  'true' || '1' => true,
+  'false' || '0' => false,
+  _ => null,
+};
+
+/// A whole number, as text or not; null if it isn't one.
+int? parseIntOrNull(dynamic v) => num.tryParse('$v')?.toInt();
+
 DateTime parseDate(dynamic ts, [DateTime? d]) {
   final def = (d ?? DateTime.now()).toLocal();
   if (ts == null) return def;

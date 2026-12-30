@@ -286,6 +286,19 @@ class Api {
     );
   }
 
+  // decoration only, so a failure isn't shown
+  Future<void> getHomepageBackground({
+    required Function(ApiResponseModel) onSuccess,
+  }) async {
+    await HttpClientCustom.httpGet(
+      apiUrl: apiUrl,
+      endPoint: kHomepageBackground,
+      isRethrowRequired: true,
+      onSuccess: onSuccess,
+      onError: (_) {},
+    );
+  }
+
   Future<void> getProductCategories({
     required Function(ApiResponseModel) onSuccess,
     bool showLoader = false,
@@ -1162,6 +1175,7 @@ class Api {
 
   Future<void> drawProduct({
     required int mainProductId,
+    required int modeId,
     required double drawAmount,
     required int drawCount,
     required Function(ApiResponseModel) onSuccess,
@@ -1175,7 +1189,7 @@ class Api {
       withBearer: true,
       params: {
         "main_product_id": mainProductId,
-        "mode_id": 1, // hardcode
+        "mode_id": modeId,
         "draw_amount": drawAmount,
         "draw_count": drawCount,
       },

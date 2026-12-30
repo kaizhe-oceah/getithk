@@ -112,6 +112,9 @@ class AppColors {
   static const Color googleColor = Color(0xFFD73836);
 
   // gradient
+  static const LinearGradient drawsLeftGradientColor = LinearGradient(
+    colors: [Color(0xFF1F93FF), Color(0xFFF71AA2)],
+  );
   static LinearGradient get greyTransparentGradientColor => LinearGradient(
     colors: [Colors.black26.wOpacity(0.45), Colors.transparent],
     begin: Alignment.topCenter,

@@ -10,6 +10,12 @@ import '../services/draw_video_service.dart';
 class DrawHelper {
   static BuildContext get context => NavigationService.context;
 
+  static final StreamController<int> _drawn = StreamController.broadcast();
+
+  /// The id of each product as it's drawn: the draws this player has left of
+  /// it need fetching again.
+  static Stream<int> get drawn => _drawn.stream;
+
   /// Draws [count] of [product] once 確認抽卡 is tapped, plays the video of
   /// the best grade drawn, then shows what was won (抽獎結果) until its back
   /// button. [product] gets its stock after the draw; null if nothing was
@@ -33,6 +39,7 @@ class DrawHelper {
     DrawResultModel? result;
     await ApiService.api.drawProduct(
       mainProductId: id,
+      modeId: product.modeId ?? 1,
       drawAmount: product.drawAmount,
       drawCount: count,
       showLoader: true,
@@ -47,6 +54,7 @@ class DrawHelper {
       ..userRemainingDraws = drawn.userRemainingDraws
       ..isAvailable = drawn.isAvailable
       ..isSoldOut = drawn.remainingDraws <= 0;
+    _drawn.add(id);
 
     // the balance after paying for it
     context.read<AppController>().getWalletBalance();

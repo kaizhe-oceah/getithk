@@ -73,6 +73,9 @@ class AppStrings {
   static const String topupPerDraw = 'topup_per_draw';
   static const String topupMore = 'topup_more';
   static const String drawsAvailableNow = 'draws_available_now';
+  static const String drawLimitDaily = 'draw_limit_daily';
+  static const String drawLimit = 'draw_limit';
+  static const String drawLimitMax = 'draw_limit_max';
   static const String drawTimes = 'draw_times';
   static const String chanceToGet = 'chance_to_get';
   static const String remainingUnlock = 'remaining_unlock';

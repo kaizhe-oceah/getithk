@@ -48,7 +48,6 @@ class AppAssets {
       "assets/images/menu_customer_service.png";
   static String get menuSettings => "assets/images/menu_settings.png";
   static String get menuLogout => "assets/images/menu_logout.png";
-  static String get homeBackground => "assets/images/bg.jpg";
 
   // help center
   static String get helpCenterHeader => "assets/images/help.jpeg";

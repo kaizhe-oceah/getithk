@@ -23,7 +23,7 @@ class SubProductController extends ChangeNotifier {
   SubProductModel? combProduct;
   TncModel? rules;
 
-  final List<StreamSubscription<Map<String, dynamic>>> _liveUpdates = [];
+  final List<StreamSubscription<Object>> _liveUpdates = [];
 
   SubProductController({required this.product}) {
     final int? id = product.id;
@@ -33,6 +33,9 @@ class SubProductController extends ChangeNotifier {
         SocketService.playerProductRemainingUpdates(
           id,
         ).listen(_onPlayerRemainingUpdate),
+        DrawHelper.drawn
+            .where((drawn) => drawn == id)
+            .listen((_) => _refetch()),
       ]);
     }
     _load();
@@ -124,8 +127,8 @@ class SubProductController extends ChangeNotifier {
     },
   );
 
-  /// Back in stock: fetched again, without the skeleton, for the player's
-  /// own values and the restocked prizes.
+  /// Drawn, or back in stock: fetched again, without the skeleton, for the
+  /// player's own values and the restocked prizes.
   Future<void> _refetch() async {
     final int? id = product.id;
     if (id == null || _isRefetching) return;
@@ -149,8 +152,7 @@ class SubProductController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    for (final StreamSubscription<Map<String, dynamic>> updates
-        in _liveUpdates) {
+    for (final StreamSubscription<Object> updates in _liveUpdates) {
       updates.cancel();
     }
     refreshController.dispose();

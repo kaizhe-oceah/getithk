@@ -39,10 +39,7 @@ class MainProductGetItCard extends StatelessWidget {
               onStarted: onStarted,
               builder: (context) {
                 final Duration? toStart = product.timeToStart;
-                // the start's countdown first; the end's once it has started
-                final Duration? toEnd = toStart == null
-                    ? product.timeToEnd
-                    : null;
+                final Duration? toEnd = product.endCountdown;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,7 +54,7 @@ class MainProductGetItCard extends StatelessWidget {
                             10.heightSpace,
                           ],
                           MainProductPriceAndStock(product: product),
-                          if (product.hasTopupUnlock) ...[
+                          if (product.hasTopupUnlock && toStart == null) ...[
                             12.heightSpace,
                             MainProductTopupUnlock(product: product),
                           ],
@@ -66,6 +63,7 @@ class MainProductGetItCard extends StatelessWidget {
                             MainProductEndsIn(left: toEnd),
                             8.heightSpace,
                           ],
+                          MainProductDrawLimit(product: product),
                           MainProductDrawButtons(
                             product: product,
                             onDraw: onDraw,
@@ -74,7 +72,8 @@ class MainProductGetItCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (toStart != null) MainProductStartsIn(left: toStart),
+                    if (toStart != null && !product.isSoldOut)
+                      MainProductStartsIn(left: toStart),
                   ],
                 );
               },

@@ -7,6 +7,7 @@ const kPhoneCodes = "/phone-codes";
 const kSendOtp = "/send-otp";
 const kBanner = "/banner";
 const kPageBanner = "/page-banner";
+const kHomepageBackground = "/homepage-background";
 const kProductCategoryListing = "/product/category-listing";
 const kTNC = "/term-condition";
 const kProductMainProductListing = "/product/main-product-listing";

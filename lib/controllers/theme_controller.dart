@@ -18,10 +18,10 @@ class ThemeController with ChangeNotifier {
 
   ThemeMode get themeMode => isDark ? ThemeMode.dark : ThemeMode.light;
 
-  /// Reads the saved mode; before the app is built, so the first frame
-  /// already has it. Android is always light, whatever was saved.
+  /// Before the app is built, so the first frame already has it. The apps are
+  /// always light, whatever was saved; only the web reads it.
   static void loadDarkMode() =>
-      AppColors.isDark = !isAndroid() && AppPreferences.getDarkMode();
+      AppColors.isDark = kIsWeb && AppPreferences.getDarkMode();
 
   /// Round the whole app, so the switch can fade from a picture of it.
   static final GlobalKey snapshotKey = GlobalKey();

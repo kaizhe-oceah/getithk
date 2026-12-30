@@ -11,7 +11,7 @@ import "../main.dart";
 import '../imports.dart';
 
 const String _channelId = "getithk_notifications";
-const String _channelName = "GetItHK Notifications";
+const String _channelName = "GETiT Notifications";
 const String _channelDesc = "notification_channel";
 
 class NotificationService {

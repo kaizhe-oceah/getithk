@@ -2,6 +2,9 @@
 import 'package:flutter/painting.dart';
 import '../utils/parser.dart';
 
+/// What keeps a product from being drawn.
+enum MainProductBlock { soldOut, upcoming, unavailable, topup }
+
 class MainProductModel {
   int? id;
   String? name;
@@ -19,6 +22,12 @@ class MainProductModel {
   int remainingDraws = 0;
   int totalSold = 0;
   int? userRemainingDraws;
+
+  /// The player's draw limit: [maxEntries] a day, or in all when
+  /// [maxEntriesReset] is false.
+  int? maxEntries;
+  bool? maxEntriesReset;
+  int? remainingEntries;
   bool isTrialDraw = false;
   bool isNewUsersOnly = false;
   bool isAvailable = false;
@@ -40,26 +49,29 @@ class MainProductModel {
   List<MainProductGradeVideoModel> gradeVideos = [];
 
   MainProductModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = parseIntOrNull(json['id']);
     name = json['name'];
     image = json['image'];
     description = json['description'];
-    categoryId = json['category_id'];
+    categoryId = parseIntOrNull(json['category_id']);
     categoryName = json['category_name'];
-    modeId = json['mode_id'];
+    modeId = parseIntOrNull(json['mode_id']);
     modeName = json['mode_name'];
-    sorting = json['sorting'];
-    status = json['status'];
-    drawAmountType = json['draw_amount_type'];
+    sorting = parseIntOrNull(json['sorting']);
+    status = parseIntOrNull(json['status']);
+    drawAmountType = parseIntOrNull(json['draw_amount_type']);
     drawAmount = double.tryParse(json['draw_amount'].toString()) ?? 0;
-    totalDraws = json['total_draws'] ?? 0;
-    remainingDraws = json['remaining_draws'] ?? 0;
-    totalSold = int.tryParse(json['total_sold'].toString()) ?? 0;
-    userRemainingDraws = json['user_remaining_draws'];
-    isTrialDraw = json['is_trial_draw'] ?? false;
-    isNewUsersOnly = json['is_new_users_only'] ?? false;
-    isAvailable = json['is_available'] ?? false;
-    isSoldOut = json['is_sold_out'] ?? false;
+    totalDraws = parseIntOrNull(json['total_draws']) ?? 0;
+    remainingDraws = parseIntOrNull(json['remaining_draws']) ?? 0;
+    totalSold = parseIntOrNull(json['total_sold']) ?? 0;
+    userRemainingDraws = parseIntOrNull(json['user_remaining_draws']);
+    maxEntries = parseIntOrNull(json['max_entries']);
+    maxEntriesReset = parseFlag(json['max_entries_reset']);
+    remainingEntries = parseIntOrNull(json['remaining_entries']);
+    isTrialDraw = parseFlag(json['is_trial_draw']) ?? true;
+    isNewUsersOnly = parseFlag(json['is_new_users_only']) ?? false;
+    isAvailable = parseFlag(json['is_available']) ?? true;
+    isSoldOut = parseFlag(json['is_sold_out']) ?? false;
     startsAt = parseApiTime(json['starts_at']);
     endsAt = parseApiTime(json['ends_at']);
     quantityDisplay = parseInt(json['quantity_display'], 1);
@@ -72,16 +84,16 @@ class MainProductModel {
     topupToNextUnlock = json['topup_to_next_unlock'] != null
         ? double.tryParse(json['topup_to_next_unlock'].toString())
         : null;
-    unlockedDraws = json['unlocked_draws'];
-    availableDraws = json['available_draws'];
-    maxUnlockTimes = json['max_unlock_times'];
-    remainingUnlockedDraws = json['remaining_unlocked_draws'];
+    unlockedDraws = parseIntOrNull(json['unlocked_draws']);
+    availableDraws = parseIntOrNull(json['available_draws']);
+    maxUnlockTimes = parseIntOrNull(json['max_unlock_times']);
+    remainingUnlockedDraws = parseIntOrNull(json['remaining_unlocked_draws']);
     tags = json['tags'] != null
         ? List.from(
             json['tags'],
           ).map((element) => MainProductTagModel.fromJson(element)).toList()
         : [];
-    videoCategoryId = json['video_category_id'];
+    videoCategoryId = parseIntOrNull(json['video_category_id']);
     gradeVideos = json['grade_videos'] != null
         ? List.from(json['grade_videos'])
               .map((element) => MainProductGradeVideoModel.fromJson(element))
@@ -90,8 +102,9 @@ class MainProductModel {
   }
 
   /// A live update (the socket's main-product.update): what it has of what
-  /// everyone sees. The player's own (user_remaining_draws, is_available,
-  /// the top-up unlock progress) isn't in a public update, so it stays.
+  /// everyone sees. The player's own (user_remaining_draws,
+  /// remaining_entries, is_available, the top-up unlock progress) isn't in a
+  /// public update, so it stays.
   void applyLiveUpdate(Map<String, dynamic> json) {
     final MainProductModel live = MainProductModel.fromJson(json);
     bool has(String key) => json.containsKey(key);
@@ -113,6 +126,8 @@ class MainProductModel {
     if (has('is_trial_draw')) isTrialDraw = live.isTrialDraw;
     if (has('is_new_users_only')) isNewUsersOnly = live.isNewUsersOnly;
     if (has('is_sold_out')) isSoldOut = live.isSoldOut;
+    if (has('max_entries')) maxEntries = live.maxEntries;
+    if (has('max_entries_reset')) maxEntriesReset = live.maxEntriesReset;
     if (has('starts_at')) startsAt = live.startsAt;
     if (has('ends_at')) endsAt = live.endsAt;
     if (has('quantity_display')) quantityDisplay = live.quantityDisplay;
@@ -155,6 +170,7 @@ class MainProductModel {
     if (has('user_remaining_draws')) {
       userRemainingDraws = live.userRemainingDraws;
     }
+    if (has('remaining_entries')) remainingEntries = live.remainingEntries;
     if (has('is_available')) isAvailable = live.isAvailable;
     if (has('current_topup_amount')) {
       currentTopupAmount = live.currentTopupAmount;
@@ -171,7 +187,7 @@ class MainProductModel {
 
   bool get isQuantityHidden => quantityDisplay == 2;
   bool get isQuantityUnknown => quantityDisplay == 3;
-  bool get hasTopupUnlock => topupPerDraw != null;
+  bool get hasTopupUnlock => (topupPerDraw ?? 0) > 0;
 
   /// Till draws open; null once they have.
   Duration? get timeToStart => _until(startsAt);
@@ -179,9 +195,38 @@ class MainProductModel {
   /// Till draws close; null if they don't, or have.
   Duration? get timeToEnd => _until(endsAt);
 
+  /// How long before the end its countdown shows.
+  static const Duration endCountdownFrom = Duration(hours: 24);
+
+  /// [timeToEnd] once it's time to show it; null before, and till it starts.
+  Duration? get endCountdown {
+    final Duration? left = isUpcoming ? null : timeToEnd;
+    return left != null && left <= endCountdownFrom ? left : null;
+  }
+
   bool get isUpcoming => timeToStart != null;
   bool get hasEnded => endsAt != null && timeToEnd == null;
-  bool get canDraw => isAvailable && !isSoldOut && !isUpcoming;
+
+  /// The first thing keeping it from being drawn; null if nothing does.
+  MainProductBlock? block({required bool isLoggedIn}) {
+    if (isSoldOut) return MainProductBlock.soldOut;
+    if (isUpcoming) return MainProductBlock.upcoming;
+    if (!isAvailable) return MainProductBlock.unavailable;
+    if (isLoggedIn && hasTopupUnlock && (availableDraws ?? 0) <= 0) {
+      return MainProductBlock.topup;
+    }
+    return null;
+  }
+
+  /// Whether [count] draws are left, of it and for this player.
+  bool hasDrawsLeft(int count) =>
+      count <= remainingDraws &&
+      count <= (userRemainingDraws ?? count) &&
+      (!hasTopupUnlock || count <= (availableDraws ?? count));
+
+  /// Whether to show the player's draw limit, once nothing [block]s it.
+  bool get hasDrawLimit =>
+      (maxEntries ?? 0) > 0 && remainingEntries != 0 && userRemainingDraws != 0;
 
   static Duration? _until(DateTime? time) {
     final Duration? left = time?.difference(DateTime.now());
