@@ -1,54 +1,65 @@
 // Project imports:
+import '../components/tnc_content.dart';
 import '../imports.dart';
+import '../models/faq_model.dart';
+import '../models/page_banner_model.dart';
 
-/// 幫助中心: the banner, then the questions, each opened on its own.
+/// 幫助中心: the banner, then the questions by category, each opened on its
+/// own.
 class HelpCenterPage extends StatefulWidget {
   const HelpCenterPage({super.key});
 
   static const double _headerAspectRatio = 1600 / 795;
-
-  static const List<_Faq> _faqs = [
-    _Faq(AppStrings.faqDamagedQuestion, [
-      _FaqSection(body: AppStrings.faqDamagedIntro),
-      _FaqSection(
-        title: AppStrings.faqDamagedStep1Title,
-        body: AppStrings.faqDamagedStep1Body,
-      ),
-      _FaqSection(
-        title: AppStrings.faqDamagedStep2Title,
-        body: AppStrings.faqDamagedStep2Body,
-      ),
-    ]),
-    _Faq(AppStrings.faqAddressQuestion, [
-      _FaqSection(body: AppStrings.faqAddressAnswer),
-    ]),
-    _Faq(AppStrings.faqDeliveryQuestion, [
-      _FaqSection(
-        title: AppStrings.faqDeliveryStep1Title,
-        body: AppStrings.faqDeliveryStep1Body,
-      ),
-      _FaqSection(
-        title: AppStrings.faqDeliveryStep2Title,
-        bullets: [AppStrings.faqDeliveryHongKong],
-      ),
-    ]),
-    _Faq(AppStrings.faqCancelQuestion, [
-      _FaqSection(body: AppStrings.faqCancelAnswer),
-    ]),
-  ];
 
   @override
   State<HelpCenterPage> createState() => _HelpCenterPageState();
 }
 
 class _HelpCenterPageState extends State<HelpCenterPage> {
-  final Set<int> _expanded = {0};
+  bool _isLoading = true;
+  List<FaqCategoryModel> _categories = [];
+  final Set<FaqModel> _expanded = {};
+
+  /// The "faq" page banner; null till it loads, or if there's none.
+  PageBannerModel? _banner;
 
   static double get _sidePadding => 10.r;
   static double get _sheetRadius => 14.r;
 
-  void _toggle(int index) => setState(() {
-    if (!_expanded.remove(index)) _expanded.add(index);
+  @override
+  void initState() {
+    super.initState();
+    _loadFaqs();
+    _loadBanner();
+  }
+
+  Future<void> _loadFaqs() async {
+    await ApiService.api.getFaqs(
+      onSuccess: (response) {
+        _categories = FaqCategoryModel.listFromJson(response.data);
+      },
+    );
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+      if (_categories.isNotEmpty) _expanded.add(_categories.first.faqs.first);
+    });
+  }
+
+  Future<void> _loadBanner() async {
+    await ApiService.api.getPageBanners(
+      onSuccess: (response) {
+        _banner = PageBannerModel.listFromJson(response.data)
+            .where((element) => element.image != null && element.isFaq)
+            .firstOrNull;
+      },
+    );
+    if (mounted) setState(() {});
+  }
+
+  void _toggle(FaqModel faq) => setState(() {
+    if (!_expanded.remove(faq)) _expanded.add(faq);
   });
 
   @override
@@ -57,38 +68,68 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
       backgroundColor: AppColors.backgroundColor,
       forceOverlayStyle: AppColors.headerOverlayStyle,
       headerWidgets: [_header(context)],
-      child: ListView.separated(
+      child: _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    if (!_isLoading && _categories.isEmpty) return const NoDataWidget();
+
+    final List<FaqCategoryModel> categories = _isLoading
+        ? [FaqCategoryModel.placeholder()]
+        : _categories;
+
+    return AppSkeletonizer(
+      enabled: _isLoading,
+      child: ListView(
         padding: EdgeInsets.fromLTRB(
           _sidePadding,
           0,
           _sidePadding,
           20.r + MediaQuery.paddingOf(context).bottom,
         ),
-        itemCount: HelpCenterPage._faqs.length,
-        separatorBuilder: (_, _) => 10.heightSpace,
-        itemBuilder: (context, i) =>
-            _faqCard(context, HelpCenterPage._faqs[i], i),
+        children: [
+          for (final (int i, FaqCategoryModel category)
+              in categories.indexed) ...[
+            if (category.name.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(4.r, i > 0 ? 12.r : 0, 4.r, 10.r),
+                child: AppText(
+                  category.name,
+                  fontSize: kFont15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            for (final FaqModel faq in category.faqs) ...[
+              _faqCard(faq),
+              10.heightSpace,
+            ],
+          ],
+        ],
       ),
     );
   }
 
   Widget _header(BuildContext context) {
     final double width = MediaQuery.sizeOf(context).width;
+    final PageBannerModel? banner = _banner;
 
     return AspectRatio(
       aspectRatio: HelpCenterPage._headerAspectRatio,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // the decoded image's rounded size can leave a sub-pixel gap at
-          // its edges; dark like the banner's, so it doesn't show
+          // dark without the banner, so the title stays readable
           const ColoredBox(color: AppColors.blackColor),
-          AppImage(
-            name: AppAssets.helpCenterHeader,
-            fit: BoxFit.contain,
-            cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
-                .round(),
-          ),
+          if (banner != null)
+            AppImage(
+              name: banner.image,
+              fit: BoxFit.cover,
+              cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              placeholder: const SizedBox(),
+              fallbackEnabled: false,
+            ),
           // dims the banner's own small print under the title
           DecoratedBox(
             decoration: BoxDecoration(
@@ -159,8 +200,8 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     );
   }
 
-  Widget _faqCard(BuildContext context, _Faq faq, int index) {
-    final bool expanded = _expanded.contains(index);
+  Widget _faqCard(FaqModel faq) {
+    final bool expanded = _expanded.contains(faq);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14).r,
@@ -170,7 +211,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InkWellWrapper(
-              onTap: () => _toggle(index),
+              onTap: _isLoading ? null : () => _toggle(faq),
               child: Container(
                 color: AppColors.greyLightColor,
                 padding: const EdgeInsets.symmetric(
@@ -181,7 +222,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                   children: [
                     Expanded(
                       child: AppText(
-                        context.tr(faq.question),
+                        faq.question,
                         fontSize: kFont13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -201,7 +242,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               curve: Curves.easeInOut,
               alignment: Alignment.topCenter,
               child: expanded
-                  ? _answer(context, faq)
+                  ? _answer(faq)
                   : const SizedBox(width: double.infinity),
             ),
           ],
@@ -210,70 +251,17 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     );
   }
 
-  Widget _answer(BuildContext context, _Faq faq) {
+  Widget _answer(FaqModel faq) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14).r,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < faq.sections.length; i++) ...[
-            if (i > 0) 14.heightSpace,
-            ..._section(context, faq.sections[i]),
-          ],
-        ],
+      child: TncContent(
+        faq.answer,
+        textStyle: TextStyle(
+          fontSize: kFont13.sp,
+          color: AppColors.textLightColor,
+          height: 1.6,
+        ),
       ),
     );
   }
-
-  List<Widget> _section(BuildContext context, _FaqSection section) {
-    final String? title = section.title;
-    final String? body = section.body;
-
-    return [
-      if (title != null) ...[
-        AppText(
-          context.tr(title),
-          fontSize: kFont13,
-          fontWeight: FontWeight.w700,
-        ),
-        4.heightSpace,
-      ],
-      if (body != null) _body(context.tr(body)),
-      for (final String bullet in section.bullets)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6).r,
-              child: _body('•'),
-            ),
-            Expanded(child: _body(context.tr(bullet))),
-          ],
-        ),
-    ];
-  }
-
-  Widget _body(String text) => AppText(
-    text,
-    fontSize: kFont13,
-    color: AppColors.textLightColor,
-    height: 1.6,
-  );
-}
-
-class _Faq {
-  final String question;
-  final List<_FaqSection> sections;
-
-  const _Faq(this.question, this.sections);
-}
-
-/// A step's [title] (第一步：…), then its text and/or bullet points; all
-/// translation keys.
-class _FaqSection {
-  final String? title;
-  final String? body;
-  final List<String> bullets;
-
-  const _FaqSection({this.title, this.body, this.bullets = const []});
 }

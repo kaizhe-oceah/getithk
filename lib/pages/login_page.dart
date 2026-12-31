@@ -54,6 +54,12 @@ class _LoginPageState extends State<LoginPage>
   double get _fieldHeight => math.max(kMinInteractiveDimension, 48.r);
 
   @override
+  void initState() {
+    super.initState();
+    context.read<AppController>().loadSocialLogins().ignore();
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     _termsRecognizer.dispose();
@@ -279,35 +285,51 @@ class _LoginPageState extends State<LoginPage>
           text: phoneText,
           onTap: onPhone,
         ),
-        12.heightSpace,
-        _optionButton(
-          icon: AppImage(name: AppAssets.icGoogle, width: 20.r, height: 20.r),
-          text: context.tr(
-            providerTextKey,
-            args: [SocialProvider.google.label],
+        Consumer<AppController>(
+          builder: (context, app, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final SocialProvider provider in app.socialLogins) ...[
+                12.heightSpace,
+                _socialButton(
+                  provider,
+                  text: context.tr(providerTextKey, args: [provider.label]),
+                  onTap: () => onSocial(provider),
+                ),
+              ],
+            ],
           ),
-          buttonColor: AppColors.loginFieldColor,
-          textColor: AppColors.loginTextColor,
-          onTap: () => onSocial(SocialProvider.google),
         ),
-        if (isIOS()) ...[
-          12.heightSpace,
-          _optionButton(
-            icon: AppImage(
-              name: AppAssets.icApple,
-              width: 20.r,
-              height: 20.r,
-              color: AppColors.whiteColor,
-            ),
-            text: context.tr(
-              providerTextKey,
-              args: [SocialProvider.apple.label],
-            ),
-            buttonColor: AppColors.blackColor,
-            onTap: () => onSocial(SocialProvider.apple),
-          ),
-        ],
       ],
+    );
+  }
+
+  Widget _socialButton(
+    SocialProvider provider, {
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    final bool isGoogle = provider == SocialProvider.google;
+
+    return _optionButton(
+      icon: AppImage(
+        name: switch (provider) {
+          SocialProvider.google => AppAssets.icGoogle,
+          SocialProvider.facebook => AppAssets.icFacebook,
+          SocialProvider.apple => AppAssets.icApple,
+        },
+        width: 20.r,
+        height: 20.r,
+        color: isGoogle ? null : AppColors.whiteColor,
+      ),
+      text: text,
+      buttonColor: switch (provider) {
+        SocialProvider.google => AppColors.loginFieldColor,
+        SocialProvider.facebook => AppColors.facebookColor,
+        SocialProvider.apple => AppColors.blackColor,
+      },
+      textColor: isGoogle ? AppColors.loginTextColor : AppColors.whiteColor,
+      onTap: onTap,
     );
   }
 

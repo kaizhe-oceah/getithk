@@ -346,6 +346,41 @@ class Api {
     );
   }
 
+  // the login page has its defaults, so a failure isn't shown
+  Future<void> getSocialLoginPlatforms({
+    required Function(ApiResponseModel) onSuccess,
+  }) async {
+    await HttpClientCustom.httpGet(
+      canRetry: true,
+      apiUrl: apiUrl,
+      endPoint: kSocialLoginPlatforms,
+      isRethrowRequired: true,
+      onSuccess: onSuccess,
+      onError: (_) {},
+    );
+  }
+
+  Future<void> getFaqs({
+    required Function(ApiResponseModel) onSuccess,
+    bool showLoader = false,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      canRetry: true,
+      showLoader: showLoader,
+      apiUrl: apiUrl,
+      endPoint: kFaq,
+      params: {},
+      onSuccess: (response) => onSuccess(response),
+      onError: (error) {
+        ToastHelper.error(error);
+        if (onError != null) {
+          onError(error);
+        }
+      },
+    );
+  }
+
   Future<void> getProductMainProductListing({
     required int page,
     required int perPage,

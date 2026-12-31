@@ -79,7 +79,13 @@ class TopupRewardPage extends StatelessWidget {
                   ),
                 ),
                 12.heightSpace,
-                _reward(context, level, currency, skeleton: skeleton),
+                _reward(
+                  context,
+                  level,
+                  currency,
+                  content: controller.content,
+                  skeleton: skeleton,
+                ),
                 16.heightSpace,
                 _claimButton(context, controller, level, skeleton: skeleton),
                 16.heightSpace,
@@ -215,6 +221,7 @@ class TopupRewardPage extends StatelessWidget {
     BuildContext context,
     AccumulateBoxModel level,
     String currency, {
+    required String content,
     required bool skeleton,
   }) {
     final Color primary = context.color.primary;
@@ -233,50 +240,61 @@ class TopupRewardPage extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(14).r,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: AppSkeletonizer(
-              enabled: skeleton,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText(
-                    context.tr(AppStrings.accumulatedTopupReward),
-                    fontSize: kFont17,
-                    fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              Expanded(
+                child: AppSkeletonizer(
+                  enabled: skeleton,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText(
+                        context.tr(AppStrings.accumulatedTopupReward),
+                        fontSize: kFont17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      6.heightSpace,
+                      _highlighted(
+                        context,
+                        AppStrings.topupToUnlockReward,
+                        highlight:
+                            '$currency ${_amount(level.requiredTopupAmount)}',
+                      ),
+                      12.heightSpace,
+                      _progressBar(context, level.progress),
+                      10.heightSpace,
+                      _highlighted(
+                        context,
+                        AppStrings.accumulatedTopup,
+                        highlight:
+                            '$currency ${_amount(level.currentTopupAmount)}',
+                        rest: '$currency ${_amount(level.requiredTopupAmount)}',
+                      ),
+                    ],
                   ),
-                  6.heightSpace,
-                  _highlighted(
-                    context,
-                    AppStrings.topupToUnlockReward,
-                    highlight:
-                        '$currency ${_amount(level.requiredTopupAmount)}',
-                  ),
-                  12.heightSpace,
-                  _progressBar(context, level.progress),
-                  10.heightSpace,
-                  _highlighted(
-                    context,
-                    AppStrings.accumulatedTopup,
-                    highlight: '$currency ${_amount(level.currentTopupAmount)}',
-                    rest: '$currency ${_amount(level.requiredTopupAmount)}',
-                  ),
-                ],
+                ),
               ),
-            ),
+              20.widthSpace,
+              if (skeleton)
+                _ImagePlaceholder(size: imageSize)
+              else
+                AppImage(
+                  key: ValueKey(level.image),
+                  name: level.image,
+                  width: imageSize,
+                  height: imageSize,
+                  fit: BoxFit.contain,
+                  placeholder: _ImagePlaceholder(size: imageSize),
+                ),
+            ],
           ),
-          20.widthSpace,
-          if (skeleton)
-            _ImagePlaceholder(size: imageSize)
-          else
-            AppImage(
-              key: ValueKey(level.image),
-              name: level.image,
-              width: imageSize,
-              height: imageSize,
-              fit: BoxFit.contain,
-              placeholder: _ImagePlaceholder(size: imageSize),
+          if (!skeleton && content.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14, right: 16).r,
+              child: _RewardContent(content),
             ),
         ],
       ),
@@ -545,6 +563,107 @@ class _LevelsRowState extends State<_LevelsRow> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The rewards' rules: their title and first lines, and the rest once tapped.
+class _RewardContent extends StatefulWidget {
+  final String text;
+
+  const _RewardContent(this.text);
+
+  @override
+  State<_RewardContent> createState() => _RewardContentState();
+}
+
+class _RewardContentState extends State<_RewardContent> {
+  static const int _previewLines = 3;
+
+  bool _expanded = false;
+
+  bool _isLong(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width,
+  ) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      maxLines: _previewLines,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final bool isLong = painter.didExceedMaxLines;
+    painter.dispose();
+    return isLong;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int titleEnd = widget.text.indexOf('\n');
+    final String title = titleEnd == -1
+        ? ''
+        : widget.text.substring(0, titleEnd).trim();
+    final String body = widget.text.substring(titleEnd + 1).trim();
+    final TextStyle style = TextStyle(
+      fontSize: kFont13.sp,
+      height: 1.6,
+      color: AppColors.loginTextColor,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLong = _isLong(context, body, style, constraints.maxWidth);
+
+        return InkWellWrapper(
+          onTap: isLong ? () => setState(() => _expanded = !_expanded) : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title.isNotEmpty) ...[
+                AppText(title, fontSize: kFont14, fontWeight: FontWeight.w700),
+                4.heightSpace,
+              ],
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: AppText(
+                  body,
+                  textStyle: style,
+                  maxLines: _expanded ? null : _previewLines,
+                  isOverflow: !_expanded,
+                ),
+              ),
+              if (isLong) ...[
+                8.heightSpace,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (!_expanded) ...[
+                      AppText(
+                        context.tr(AppStrings.seeMore),
+                        fontSize: kFont12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      4.widthSpace,
+                    ],
+                    AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(Iconsax.arrow_down_1_copy, size: 14.r),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

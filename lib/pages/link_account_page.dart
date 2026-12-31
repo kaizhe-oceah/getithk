@@ -61,7 +61,9 @@ class LinkAccountPage extends StatelessWidget {
   }
 
   Widget _accounts(BuildContext context, LinkAccountController controller) {
-    final List<SocialAccountModel> accounts = controller.displayAccounts;
+    final List<SocialAccountModel> accounts = controller.displayAccounts(
+      context.watch<AppController>().socialLogins,
+    );
     if (accounts.isEmpty) return const SizedBox.shrink();
 
     return Container(

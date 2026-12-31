@@ -15,8 +15,13 @@ import '../imports.dart';
 ///    pair ends up centred.
 class SplashView extends StatelessWidget {
   final double progress;
+  final Alignment alignment;
 
-  const SplashView({this.progress = 1, super.key});
+  const SplashView({
+    this.progress = 1,
+    this.alignment = Alignment.center,
+    super.key,
+  });
 
   /// Ends as the name lands, logo and name both in place.
   static const Duration introDuration = Duration(milliseconds: 1000);
@@ -66,7 +71,7 @@ class SplashView extends StatelessWidget {
       children: [
         const ColoredBox(color: AppColors.darkBackgroundColor),
         _glow(),
-        Center(child: _brand()),
+        Align(alignment: alignment, child: _brand()),
       ],
     );
   }
@@ -76,6 +81,7 @@ class SplashView extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
+          center: alignment,
           radius: 1.0,
           colors: [
             AppColors.primaryColor.wOpacity(0.22),

@@ -5,18 +5,21 @@ import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import '../imports.dart';
 import '../models/tnc_model.dart';
 
-/// The HTML of a [TncModel].
+/// HTML from the back office, e.g. a [TncModel]'s.
 class TncContent extends StatelessWidget {
   final String html;
+  final TextStyle? textStyle;
 
-  const TncContent(this.html, {super.key});
+  const TncContent(this.html, {this.textStyle, super.key});
 
   @override
   Widget build(BuildContext context) {
     return HtmlWidget(
       html,
       factoryBuilder: _PageColorWidgetFactory.new,
-      textStyle: TextStyle(fontSize: kFont14.sp, color: AppColors.textColor),
+      textStyle:
+          textStyle ??
+          TextStyle(fontSize: kFont14.sp, color: AppColors.textColor),
     );
   }
 }

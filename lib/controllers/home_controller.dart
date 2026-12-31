@@ -309,7 +309,7 @@ class HomeController extends ChangeNotifier {
       onSuccess: (response) {
         pageBanners = List.from(response.data)
             .map((element) => PageBannerModel.fromJson(element))
-            .where((element) => element.image != null)
+            .where((element) => element.image != null && element.showOnEvent)
             .toList();
       },
     );

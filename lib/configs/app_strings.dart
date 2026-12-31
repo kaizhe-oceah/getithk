@@ -107,8 +107,8 @@ class AppStrings {
   static const String newPasswordLengthShouldMoreThan6 =
       'new_password_length_should_more_than_6';
   static const String newVersion = 'new_version';
-  static const String newVersionDescAppNameOldVersionNewVersionChanges =
-      'new_version_desc_app_name_old_version_new_version_changes';
+  static const String updateRequiredDesc = 'update_required_desc';
+  static const String alreadyUpdatedContinue = 'already_updated_continue';
   static const String noDataFound = 'no_data_found';
   static const String noInternetConnection = 'no_internet_connection';
   static const String noInternetConnectionDesc = 'no_internet_connection_desc';
@@ -305,21 +305,6 @@ class AppStrings {
   static const String drawRecord = 'draw_record';
   static const String helpCenter = 'help_center';
   static const String faqTitle = 'faq_title';
-  static const String faqDamagedQuestion = 'faq_damaged_question';
-  static const String faqDamagedIntro = 'faq_damaged_intro';
-  static const String faqDamagedStep1Title = 'faq_damaged_step1_title';
-  static const String faqDamagedStep1Body = 'faq_damaged_step1_body';
-  static const String faqDamagedStep2Title = 'faq_damaged_step2_title';
-  static const String faqDamagedStep2Body = 'faq_damaged_step2_body';
-  static const String faqAddressQuestion = 'faq_address_question';
-  static const String faqAddressAnswer = 'faq_address_answer';
-  static const String faqDeliveryQuestion = 'faq_delivery_question';
-  static const String faqDeliveryStep1Title = 'faq_delivery_step1_title';
-  static const String faqDeliveryStep1Body = 'faq_delivery_step1_body';
-  static const String faqDeliveryStep2Title = 'faq_delivery_step2_title';
-  static const String faqDeliveryHongKong = 'faq_delivery_hong_kong';
-  static const String faqCancelQuestion = 'faq_cancel_question';
-  static const String faqCancelAnswer = 'faq_cancel_answer';
   static const String termsOfService = 'terms_of_service';
   static const String privacyPolicy = 'privacy_policy';
   static const String officialRules = 'official_rules';

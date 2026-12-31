@@ -4,6 +4,7 @@ import '../components/default/draw_video_dialog.dart';
 import '../imports.dart';
 import '../models/accumulate_box_model.dart';
 import '../models/draw_result_model.dart';
+import '../models/page_banner_model.dart';
 
 class TopupRewardController extends ChangeNotifier {
   BuildContext context = NavigationService.context;
@@ -19,6 +20,9 @@ class TopupRewardController extends ChangeNotifier {
   /// The level picked along the top; its reward and prizes show below.
   int selectedIndex = 0;
 
+  /// How the rewards work, written in the back office; empty if there's none.
+  String content = '';
+
   TopupRewardController() {
     _load();
   }
@@ -29,6 +33,13 @@ class TopupRewardController extends ChangeNotifier {
     isLoading = true;
     update();
 
+    await Future.wait([_loadLevels(), _loadContent()]);
+
+    isLoading = false;
+    update();
+  }
+
+  Future<void> _loadLevels() async {
     await ApiService.api.getAccumulateBoxListing(
       onSuccess: (response) {
         final AccumulateBoxModel? before = selected;
@@ -36,9 +47,20 @@ class TopupRewardController extends ChangeNotifier {
         selectedIndex = _indexToShow(before);
       },
     );
+  }
 
-    isLoading = false;
-    update();
+  Future<void> _loadContent() async {
+    await ApiService.api.getPageBanners(
+      onSuccess: (response) {
+        content =
+            PageBannerModel.listFromJson(response.data)
+                .where((element) => element.isAccumulateBox)
+                .firstOrNull
+                ?.content
+                ?.trim() ??
+            '';
+      },
+    );
   }
 
   /// [before], the level picked till a refresh, if it's still there; else

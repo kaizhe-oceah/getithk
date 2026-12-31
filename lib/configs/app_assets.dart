@@ -33,6 +33,7 @@ class AppAssets {
   static String get menuInviteFriends =>
       "assets/images/menu_invite_friends.png";
   static String get menuVouchers => "assets/images/menu_vouchers.png";
+  static String get menuTopupReward => "assets/images/menu_topup_reward.png";
   static String get menuBackpack => "assets/images/menu_backpack.png";
   static String get menuMyOrders => "assets/images/menu_my_orders.png";
   static String get menuShippingAddress =>
@@ -48,9 +49,6 @@ class AppAssets {
       "assets/images/menu_customer_service.png";
   static String get menuSettings => "assets/images/menu_settings.png";
   static String get menuLogout => "assets/images/menu_logout.png";
-
-  // help center
-  static String get helpCenterHeader => "assets/images/help.jpeg";
 
   static String get claimDialogHeader => "assets/images/claim_dialog.png";
 

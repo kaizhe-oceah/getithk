@@ -109,9 +109,10 @@ class _ActivityPageState extends State<ActivityPage>
     final VoidCallback? onTap = isLoading || !tappable
         ? null
         : () => controller.onTapBanner(banner);
+    final bool comingSoon = !isLoading && banner.route == null;
 
     return InkWellWrapper(
-      checkLogin: tappable,
+      checkLogin: tappable && !comingSoon,
       onTap: onTap,
       child: Container(
         clipBehavior: Clip.antiAlias,
@@ -143,14 +144,28 @@ class _ActivityPageState extends State<ActivityPage>
             if (tappable)
               Padding(
                 padding: const EdgeInsets.all(10).r,
-                child: AppButtonWidget(
-                  text: context.tr(AppStrings.clickForDetails),
-                  checkLogin: true,
-                  radius: 10,
-                  fontWeight: FontWeight.w600,
-                  textColor: AppColors.whiteColor,
-                  onTap: onTap,
-                ),
+                child: comingSoon
+                    ? AppButtonWidget(
+                        text: context.tr(AppStrings.comingSoon),
+                        icon: Icon(
+                          Iconsax.clock,
+                          size: 16.r,
+                          color: AppColors.textLightColor,
+                        ),
+                        radius: 10,
+                        fontWeight: FontWeight.w600,
+                        buttonColor: AppColors.greyBackgroundColor,
+                        textColor: AppColors.textLightColor,
+                        onTap: onTap,
+                      )
+                    : AppButtonWidget(
+                        text: context.tr(AppStrings.clickForDetails),
+                        checkLogin: true,
+                        radius: 10,
+                        fontWeight: FontWeight.w600,
+                        textColor: AppColors.whiteColor,
+                        onTap: onTap,
+                      ),
               ),
           ],
         ),

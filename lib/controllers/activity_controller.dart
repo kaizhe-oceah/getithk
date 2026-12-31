@@ -23,7 +23,7 @@ class ActivityController extends ChangeNotifier {
     await ApiService.api.getPageBanners(
       onSuccess: (response) {
         banners = PageBannerModel.listFromJson(response.data)
-            .where((element) => element.image != null && !element.isVoucher)
+            .where((element) => element.image != null && element.showOnEvent)
             .toList();
       },
     );
@@ -41,13 +41,12 @@ class ActivityController extends ChangeNotifier {
   }
 
   void onTapBanner(PageBannerModel banner) {
-    if (banner.isInvitePoint) {
-      AppNavigator.pushNamed(context, RouteName.inviteFriendsPage);
-    } else if (banner.isAccumulateBox) {
-      AppNavigator.pushNamed(context, RouteName.topupRewardPage);
-    } else {
+    final String? route = banner.route;
+    if (route == null) {
       ToastHelper.showToast(context.tr(AppStrings.comingSoon));
+      return;
     }
+    AppNavigator.pushNamed(context, route);
   }
 
   @override

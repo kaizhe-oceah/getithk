@@ -17,17 +17,18 @@ class LinkAccountController extends ChangeNotifier {
     _load();
   }
 
-  // one unlinked row per provider for the loading skeleton; Facebook stays
-  // hidden till it's live
-  List<SocialAccountModel> get displayAccounts => [
-    for (final account
-        in isLoading
-            ? SocialProvider.values.map(SocialAccountModel.new)
-            : accounts)
-      if (account.provider != SocialProvider.facebook) account,
+  // one unlinked row per provider for the loading skeleton
+  List<SocialAccountModel> displayAccounts(List<SocialProvider> providers) => [
+    for (final provider in providers)
+      if (isLoading)
+        SocialAccountModel(provider)
+      else
+        ...accounts.where((account) => account.provider == provider),
   ];
 
   Future<void> _load() async {
+    context.read<AppController>().loadSocialLogins().ignore();
+
     await ApiService.api.getSocialAccounts(
       onSuccess: (response) {
         accounts = SocialAccountModel.listFromJson(response.data);

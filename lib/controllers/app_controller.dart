@@ -24,6 +24,14 @@ class AppController with ChangeNotifier {
 
   bool _isLoggingOut = false;
 
+  /// Which social logins the back office has on, in the order they show;
+  /// these till it says.
+  final Map<SocialProvider, bool> _socialLogins = {
+    SocialProvider.google: true,
+    SocialProvider.facebook: false,
+    SocialProvider.apple: true,
+  };
+
   @override
   void dispose() {
     _isDisposed = true;
@@ -72,6 +80,32 @@ class AppController with ChangeNotifier {
     AppNavigator.pushReplacementNamed(context, RouteName.mainPage);
   }
 
+  /// The social logins to offer; Apple's only works on iOS.
+  List<SocialProvider> get socialLogins => [
+    for (final MapEntry(key: provider, value: isOn) in _socialLogins.entries)
+      if (isOn && (provider != SocialProvider.apple || isIOS())) provider,
+  ];
+
+  Future<void> loadSocialLogins() async {
+    await ApiService.api.getSocialLoginPlatforms(
+      onSuccess: (response) {
+        final dynamic data = response.data;
+        if (data is! List) return;
+
+        for (final item in data) {
+          if (item is! Map) continue;
+
+          final SocialProvider? provider = SocialProvider.values
+              .where((element) => element.value == item['provider'])
+              .firstOrNull;
+          final bool? isOn = parseFlag(item['is_active']);
+          if (provider != null && isOn != null) _socialLogins[provider] = isOn;
+        }
+        update();
+      },
+    );
+  }
+
   Future<void> socialSignIn(
     SocialProvider provider, {
     String? referralCode,
@@ -92,16 +126,10 @@ class AppController with ChangeNotifier {
   }
 
   /// Opens [provider]'s sign-in for its token; null if it isn't set up
-  /// (with a toast), isn't live yet (coming soon dialog), was cancelled or
-  /// failed.
+  /// (with a toast), is Apple's on Android (coming soon dialog), was
+  /// cancelled or failed.
   Future<String?> socialToken(SocialProvider provider) async {
-    // the rest only work on staging for now
-    final bool isLive = switch (provider) {
-      SocialProvider.google => true,
-      SocialProvider.apple => isIOS(),
-      SocialProvider.facebook => false,
-    };
-    if (!ApiService.isTrial && !isLive) {
+    if (provider == SocialProvider.apple && !isIOS()) {
       _socialComingSoon(provider);
       return null;
     }

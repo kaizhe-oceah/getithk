@@ -35,6 +35,11 @@ class _ProfilePageState extends State<ProfilePage> {
       image: AppAssets.menuVouchers,
       route: RouteName.vouhcerPage,
     ),
+    _MenuItem(
+      AppStrings.topupReward,
+      image: AppAssets.menuTopupReward,
+      route: RouteName.topupRewardPage,
+    ),
     if (parseDouble(user.topupCommissionRate) != 0)
       _MenuItem(
         AppStrings.agentCommission,

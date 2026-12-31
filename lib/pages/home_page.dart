@@ -10,6 +10,7 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 // Project imports:
+import '../components/coming_soon_badge.dart';
 import '../components/company_footer.dart';
 import '../components/default/bottom_nav_bar_widget.dart';
 import '../components/default/filter_button.dart';
@@ -715,7 +716,7 @@ class _HomePageState extends State<HomePage>
     final double gap = 10.r;
     final int cacheWidth = _cacheWidth(
       context,
-      (_contentWidth(context) - gap) / 2,
+      (_contentWidth(context) - gap * (items.length - 1)) / items.length,
     );
 
     return Row(
@@ -725,7 +726,7 @@ class _HomePageState extends State<HomePage>
           Expanded(
             child: InkWellWrapper(
               // logged out: the login page instead
-              checkLogin: _pageBannerTappable(i),
+              checkLogin: _pageBannerTappable(i) && items[i].route != null,
               pressedScale: _pageBannerTappable(i) ? 0.96 : null,
               onTap: _pageBannerTappable(i)
                   ? () => _onTapPageBanner(context, items[i])
@@ -743,13 +744,23 @@ class _HomePageState extends State<HomePage>
                 ),
                 child: AspectRatio(
                   aspectRatio: HomePage._pageBannerAspectRatio,
-                  child: AppImage(
-                    name: items[i].image,
-                    radius: 14,
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover,
-                    cacheWidth: cacheWidth,
+                  child: Stack(
+                    children: [
+                      AppImage(
+                        name: items[i].image,
+                        radius: 14,
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        cacheWidth: cacheWidth,
+                      ),
+                      if (_pageBannerTappable(i) && items[i].route == null)
+                        Positioned(
+                          top: 6.r,
+                          right: 6.r,
+                          child: const ComingSoonBadge(dense: true),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -763,16 +774,13 @@ class _HomePageState extends State<HomePage>
   // on staging (the build under review), the first one does nothing
   bool _pageBannerTappable(int index) => !(index == 0 && ApiService.isTrial);
 
-  /// invite_point: 邀請好友; accumulate_box: 充值獎勵; the others aren't
-  /// ready yet.
   void _onTapPageBanner(BuildContext context, PageBannerModel banner) {
-    if (banner.isInvitePoint) {
-      AppNavigator.pushNamed(context, RouteName.inviteFriendsPage);
-    } else if (banner.isAccumulateBox) {
-      AppNavigator.pushNamed(context, RouteName.topupRewardPage);
-    } else {
+    final String? route = banner.route;
+    if (route == null) {
       ToastHelper.showToast(context.tr(AppStrings.comingSoon));
+      return;
     }
+    AppNavigator.pushNamed(context, route);
   }
 
   Widget _categoryTabs(BuildContext context, HomeController controller) {
