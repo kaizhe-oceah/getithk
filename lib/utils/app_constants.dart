@@ -16,6 +16,10 @@ const int kBottomNavHome = 0;
 const int kBottomNavBackpack = 1;
 const int kBottomNavActivity = 2;
 const int kBottomNavProfile = 3;
+const int kBottomNavUpgrade = 4;
+
+// the 合成 (card upgrade) tab: off until it's to be released
+const bool kUpgradeEnabled = false;
 
 // FONT SIZE
 const double kFont8 = 8;

@@ -11,6 +11,7 @@ class AppAssets {
   static String get icFacebook => "assets/images/ic_facebook.svg";
   static String get icGoogle => "assets/images/ic_google.svg";
   static String get icApple => "assets/images/ic_apple.svg";
+  static String get applePayMark => "assets/images/apple_pay_mark.svg";
 
   // home
   static String get banner => "assets/images/banner.png";

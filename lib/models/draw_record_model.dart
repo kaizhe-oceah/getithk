@@ -47,7 +47,7 @@ class DrawRecordModel {
 
   /// Stands in while the list loads, under its skeleton.
   DrawRecordModel.placeholder() {
-    subProductName = 'Pokemon card name';
+    subProductName = 'Trading card name';
     gradeName = '一等獎';
     amount = 100;
     createdAt = DateTime(2026);

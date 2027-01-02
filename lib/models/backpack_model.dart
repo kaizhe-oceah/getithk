@@ -12,6 +12,9 @@ class BackpackModel {
   String? gradeName;
   List<String> stockIds = [];
   double amount = 0;
+
+  /// [amount] as the API sent it ("5000.000000"), for exact sums.
+  String amountText = '0';
   bool isDeliveryOnly = false;
   String? backgroundImage;
 
@@ -30,6 +33,7 @@ class BackpackModel {
           ).map((element) => element.toString()).toList()
         : [];
     amount = double.tryParse(json['amount'].toString()) ?? 0;
+    amountText = '${json['amount'] ?? 0}';
     // 1: yes, 2: no
     isDeliveryOnly = json['is_delivery_only'] == 1;
     backgroundImage = json['background_image'];

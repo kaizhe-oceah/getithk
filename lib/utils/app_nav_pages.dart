@@ -5,6 +5,7 @@ import '../pages/activity_page.dart';
 import '../pages/backpack_page.dart';
 import '../pages/home_page.dart';
 import '../pages/profile_page.dart';
+import '../pages/upgrade_page.dart';
 
 /// 🏠 User navigation setup
 // Iconsax: plain names are the Bold (filled) style, `_copy` the Linear
@@ -25,6 +26,15 @@ const List<BottomNavModel> kUserBottomNavList = [
     iconOff: Iconsax.layer_copy,
     page: BackpackPage(),
   ),
+  if (kUpgradeEnabled)
+    BottomNavModel(
+      id: kBottomNavUpgrade,
+      title: AppStrings.upgradeNav,
+      iconOn: Icons.arrow_upward_rounded,
+      iconOff: Icons.arrow_upward_rounded,
+      isAccent: true,
+      page: UpgradePage(),
+    ),
   BottomNavModel(
     id: kBottomNavActivity,
     title: AppStrings.activity,

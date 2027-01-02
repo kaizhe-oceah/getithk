@@ -62,8 +62,12 @@ class BottomNavigationWidget extends StatelessWidget {
               items: [
                 for (final item in navItems)
                   BottomNavigationBarItem(
-                    icon: Icon(item.iconOff),
-                    activeIcon: Icon(item.iconOn),
+                    icon: item.isAccent
+                        ? _AccentIcon(icon: item.iconOff)
+                        : Icon(item.iconOff),
+                    activeIcon: item.isAccent
+                        ? _AccentIcon(icon: item.iconOn)
+                        : Icon(item.iconOn),
                     label: context.tr(item.title ?? ''),
                   ),
               ],
@@ -105,6 +109,9 @@ class BottomNavigationWidget extends StatelessWidget {
                     icon: i == selectedIndex
                         ? navItems[i].iconOn
                         : navItems[i].iconOff,
+                    iconWidget: navItems[i].isAccent
+                        ? _AccentIcon(icon: navItems[i].iconOn)
+                        : null,
                   ),
               ],
               onTap: onTap,
@@ -112,6 +119,36 @@ class BottomNavigationWidget extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _AccentIcon extends StatelessWidget {
+  final IconData? icon;
+
+  const _AccentIcon({required this.icon});
+
+  static const double _size = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    // laid out as big as the other icons, so the labels stay in line
+    return SizedBox.square(
+      dimension: IconTheme.of(context).size,
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        maxWidth: _size,
+        maxHeight: _size,
+        child: Container(
+          width: _size,
+          height: _size,
+          decoration: BoxDecoration(
+            color: context.color.primary,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 19, color: AppColors.whiteColor),
+        ),
+      ),
     );
   }
 }

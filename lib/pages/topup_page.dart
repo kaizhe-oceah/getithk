@@ -183,43 +183,93 @@ class TopupPage extends StatelessWidget {
           : const SizedBox.shrink();
     }
 
-    return AppDropdown<PaymentMethodModel>(
-      items: methods,
-      value: controller.paymentMethod,
-      onChanged: controller.onSelectPaymentMethod,
-      hint: context.tr(AppStrings.selectPaymentMethod),
-      height: 56.r,
-      radius: 12,
-      iconSize: 16.r,
-      padding: const EdgeInsets.symmetric(horizontal: kHorizontalPadding).r,
-      borderColor: AppColors.greyLight2Color,
-      foregroundColor: AppColors.loginTextColor,
-      boxShadow: _cardShadow,
-      tintSelected: false,
-      itemBuilder: (context, method, color) => _methodLabel(method, color),
-    );
-  }
-
-  Widget _methodLabel(PaymentMethodModel method, Color color) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppImage(
-          name: method.icon,
-          width: 44.r,
-          height: 28.r,
-          fit: BoxFit.contain,
-        ),
-        12.widthSpace,
-        Expanded(
+        Skeleton.keep(
           child: AppText(
-            method.name ?? '',
-            fontSize: kFont14,
-            fontWeight: FontWeight.w500,
-            color: color,
-            isOverflow: true,
+            context.tr(AppStrings.paymentMethod),
+            fontSize: kFont15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.loginTextColor,
+          ),
+        ),
+        10.heightSpace,
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceColor,
+            borderRadius: BorderRadius.circular(12).r,
+            border: Border.all(color: AppColors.greyLight2Color),
+            boxShadow: _cardShadow,
+          ),
+          child: Column(
+            children: [
+              for (final (int index, PaymentMethodModel method)
+                  in methods.indexed) ...[
+                if (index > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: kHorizontalPadding.r,
+                    endIndent: kHorizontalPadding.r,
+                    color: AppColors.greyLight2Color,
+                  ),
+                _methodRow(context, controller, method),
+              ],
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _methodRow(
+    BuildContext context,
+    TopupController controller,
+    PaymentMethodModel method,
+  ) {
+    final bool isSelected = method == controller.paymentMethod;
+
+    return InkWellWrapper(
+      onTap: () => controller.onSelectPaymentMethod(method),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: kHorizontalPadding,
+          vertical: 12,
+        ).r,
+        child: Row(
+          children: [
+            AppImage(
+              // Apple's rules: only its own artwork of the mark, unaltered
+              name: method.isApplePay ? AppAssets.applePayMark : method.icon,
+              width: 44.r,
+              height: 28.r,
+              fit: BoxFit.contain,
+            ),
+            12.widthSpace,
+            Expanded(
+              child: AppText(
+                method.name ?? '',
+                fontSize: kFont14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.loginTextColor,
+                isOverflow: true,
+              ),
+            ),
+            12.widthSpace,
+            Icon(
+              isSelected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 22.r,
+              color: isSelected
+                  ? context.color.primary
+                  : AppColors.textLightColor,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

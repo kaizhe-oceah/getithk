@@ -1,3 +1,6 @@
+// Package imports:
+import "package:dio/dio.dart" show DioException;
+
 // Project imports:
 import "package:getithk/services/http_services/http_client_custom.dart";
 import "../imports.dart";
@@ -343,6 +346,154 @@ class Api {
           onError(error);
         }
       },
+    );
+  }
+
+  Future<void> getUpgradeConfig({
+    required Function(ApiResponseModel) onSuccess,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      canRetry: true,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeConfig,
+      params: {},
+      onSuccess: onSuccess,
+      onError: (error) {
+        ToastHelper.error(error);
+        onError?.call(error);
+      },
+    );
+  }
+
+  Future<void> getUpgradeTargetListing({
+    required int page,
+    required int perPage,
+    String? keyword,
+    int? productCategoryId,
+    String? sort,
+    required Function(ApiResponseModel) onSuccess,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      canRetry: true,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeTargetListing,
+      params: {
+        "page": page,
+        "per_page": perPage,
+        "keyword": ?keyword,
+        "product_category_id": ?productCategoryId,
+        "sort": ?sort,
+      },
+      onSuccess: onSuccess,
+      onError: (error) {
+        ToastHelper.error(error);
+        onError?.call(error);
+      },
+    );
+  }
+
+  // never sent twice: it may have gone through even when no answer came
+  // back, which is what [onDropped] is for
+  Future<void> upgrade({
+    required List<Object> stockIds,
+    required int upgradeTargetId,
+    required Function(ApiResponseModel) onSuccess,
+    required Function(String) onError,
+    required VoidCallback onDropped,
+  }) async {
+    try {
+      await HttpClientCustom.httpPost(
+        apiUrl: apiUrl,
+        withBearer: true,
+        endPoint: kPlayerUpgrade,
+        isRethrowRequired: true,
+        params: {"stock_ids": stockIds, "upgrade_target_id": upgradeTargetId},
+        onSuccess: onSuccess,
+        onError: (error) {
+          ToastHelper.error(error);
+          onError(error);
+        },
+      );
+    } on DioException {
+      onDropped();
+    }
+  }
+
+  // status: 1 success, 2 failed
+  Future<void> getUpgradeHistory({
+    required int page,
+    required int perPage,
+    int? status,
+    bool showError = true,
+    required Function(ApiResponseModel) onSuccess,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      canRetry: true,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeHistory,
+      params: {"page": page, "per_page": perPage, "status": ?status},
+      onSuccess: onSuccess,
+      onError: (error) {
+        if (showError) ToastHelper.error(error);
+        onError?.call(error);
+      },
+    );
+  }
+
+  Future<void> getUpgradeHistoryDetail({
+    required String orderNo,
+    required Function(ApiResponseModel) onSuccess,
+    Function(String)? onError,
+  }) async {
+    await HttpClientCustom.httpPost(
+      canRetry: true,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeHistoryDetail,
+      params: {"order_no": orderNo},
+      onSuccess: onSuccess,
+      onError: (error) {
+        ToastHelper.error(error);
+        onError?.call(error);
+      },
+    );
+  }
+
+  Future<void> changeUpgradeClientSeed({
+    required String clientSeed,
+    required Function(ApiResponseModel) onSuccess,
+    bool showLoader = false,
+  }) async {
+    await HttpClientCustom.httpPost(
+      showLoader: showLoader,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeChangeClientSeed,
+      params: {"client_seed": clientSeed},
+      onSuccess: onSuccess,
+      onError: ToastHelper.error,
+    );
+  }
+
+  // reveals the server seed in use and starts a new one
+  Future<void> rotateUpgradeSeed({
+    required Function(ApiResponseModel) onSuccess,
+    bool showLoader = false,
+  }) async {
+    await HttpClientCustom.httpPost(
+      showLoader: showLoader,
+      apiUrl: apiUrl,
+      withBearer: true,
+      endPoint: kPlayerUpgradeRotateSeed,
+      params: {},
+      onSuccess: onSuccess,
+      onError: ToastHelper.error,
     );
   }
 
@@ -1187,6 +1338,8 @@ class Api {
     required int perPage,
     required StockStatus status,
     int? productCategoryId,
+    String? keyword,
+    String? sort,
     required Function(ApiResponseModel) onSuccess,
     bool showLoader = false,
     Function(String)? onError,
@@ -1202,6 +1355,8 @@ class Api {
         "per_page": perPage,
         "status": status.value,
         "product_category_id": ?productCategoryId,
+        "keyword": ?keyword,
+        "sort": ?sort,
       },
       onSuccess: (response) => onSuccess(response),
       onError: (error) {

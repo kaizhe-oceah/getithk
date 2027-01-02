@@ -28,6 +28,8 @@ class RouteName {
   static const String helpCenterPage = '/help-center';
   static const String linkAccountPage = "/link-account-page";
   static const String resetPasswordPage = "/reset-password-page";
+  static const String upgradeHistoryPage = "/upgrade-history-page";
+  static const String upgradeHistoryDetailPage = "/upgrade-history-detail-page";
 
   static List<String> allRoutes = [
     splashPage,
@@ -59,6 +61,8 @@ class RouteName {
     helpCenterPage,
     linkAccountPage,
     resetPasswordPage,
+    upgradeHistoryPage,
+    upgradeHistoryDetailPage,
   ];
 
   static bool containsRoute(String routeName) {

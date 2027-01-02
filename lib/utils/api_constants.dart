@@ -54,6 +54,13 @@ const kSocialLoginPlatforms = "/social-login-platforms";
 const kPlayerSocialLogin = "/player/social-login";
 const kPlayerSocialAccounts = "/player/social-accounts";
 const kPlayerSocialAccountsLink = "/player/social-accounts/link";
+const kPlayerUpgradeConfig = "/player/upgrade-config";
+const kPlayerUpgradeTargetListing = "/player/upgrade-target-listing";
+const kPlayerUpgrade = "/player/upgrade";
+const kPlayerUpgradeHistory = "/player/upgrade-history";
+const kPlayerUpgradeHistoryDetail = "/player/upgrade-history-detail";
+const kPlayerUpgradeChangeClientSeed = "/player/upgrade-change-client-seed";
+const kPlayerUpgradeRotateSeed = "/player/upgrade-rotate-seed";
 
 // api settings to control live or staging
 const kAppSettings = "/app-setting";
